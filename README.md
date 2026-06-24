@@ -514,25 +514,68 @@ If you plan to redistribute this project or use it commercially, verify the exac
 
 ```text
 .
+|- .env.example
+|- .gitignore
 |- AGENTS.md
+|- LICENSE
 |- README.md
-|- SESSION_HANDOFF.md
-|- start_machine_spirit.sh
-|- start_machine_spirit.ps1
+|- images/
+|  |- img_1.png
+|  |- img_2.png
+|- memory/
+|  |- .gitignore
+|- models/
+|  |- .gitkeep
+|  |- tts/
+|  |  |- .gitkeep
+|  |- wakeword/
+|  |  |- .gitkeep
+|  |- whisper/
+|  |  |- .gitkeep
+|- requirements.txt
 |- scripts/
 |  |- bootstrap_unix.sh
+|  |- bootstrap_windows.ps1
+|  |- check_stack.ps1
+|  |- check_stack.sh
+|  |- prepare_voice_models.py
+|  |- probe_agent.ps1
+|  |- probe_agent.sh
+|  |- start_opencode.ps1
+|  |- start_opencode.sh
+|- start_machine_spirit.sh
+|- start_machine_spirit.ps1
+|- tools/
+|  |- local-memory-mcp/
+|  |  |- server.py
 |- voice/
+|  |- audio_io.py
 |  |- bridge.py
 |  |- config.py
 |  |- dashboard.html
+|  |- fx.py
+|  |- i18n/
+|  |  |- __init__.py
+|  |  |- profiles/
+|  |  |  |- machine-spirit.en.json
+|  |  |  |- machine-spirit.ru.json
 |  |- opencode_client.py
+|  |- silero.py
+|  |- state.py
 |  |- stt.py
 |  |- tts.py
 |  |- wakeword.py
 |  |- web_server.py
 |- .opencode/
 |  |- agents/
+|  |  |- machine-spirit.md
 |  |- skills/
+|  |  |- machine-voice/
+|  |  |  |- SKILL.md
+|  |  |- project-memory/
+|  |  |  |- SKILL.md
+|  |  |- shell-safety/
+|  |  |  |- SKILL.md
 |  |- opencode.json
 ```
 

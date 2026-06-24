@@ -52,12 +52,10 @@ def _get_csv(name: str) -> tuple[str, ...]:
 
 
 @dataclass(frozen=True)
-class LMStudioConfig:
-    base_url: str
+class LLMConfig:
+    provider: str
     model: str
-    api_key: str
-    temperature: float
-    max_tokens: int
+    base_url: str
 
 
 @dataclass(frozen=True)
@@ -74,6 +72,7 @@ class WakeWordConfig:
     builtin_models: tuple[str, ...]
     inference_frame_ms: int
     speech_listen_seconds: float
+    speech_typo_tolerance_percent: float
 
 
 @dataclass(frozen=True)
@@ -81,6 +80,7 @@ class WhisperConfig:
     model: str
     device: str
     compute_type: str
+    language: str
 
 
 @dataclass(frozen=True)
@@ -97,10 +97,9 @@ class TTSConfig:
     voice: str
     output_sample_rate: int
     say_voice: str
-    piper_bin: str
-    piper_model_path: str
-    piper_config_path: str
-    piper_speaker: int | None
+    silero_language: str
+    silero_model_id: str
+    silero_voice: str
     playback_speed: float
     fx_enabled: bool
     fx_lowpass_window: int
@@ -128,17 +127,14 @@ class AudioConfig:
     vad_frame_ms: int
     vad_start_timeout_seconds: float
     vad_silence_seconds: float
+    vad_followup_start_timeout_seconds: float
     vad_preroll_ms: int
-
-
-@dataclass(frozen=True)
-class ControlPhrases:
-    confirmation: str
-    cancel: str
+    post_tts_cooldown_seconds: float
 
 
 @dataclass(frozen=True)
 class I18nConfig:
+    language: str
     profile: str
 
 
@@ -147,21 +143,28 @@ class VoiceConfig:
     root_dir: Path
     log_level: str
     opencode: OpenCodeConfig
-    lmstudio: LMStudioConfig
+    llm: LLMConfig
     wakeword: WakeWordConfig
     whisper: WhisperConfig
     ritual: RitualConfig
     tts: TTSConfig
     audio: AudioConfig
-    control_phrases: ControlPhrases
     i18n: I18nConfig
 
 
 def load_config() -> VoiceConfig:
+    voice_language = _normalize_voice_language(_get_str("VOICE_LANGUAGE", "en"))
     wakeword_model_paths = list(_get_csv("WAKEWORD_MODEL_PATHS"))
     legacy_wakeword_model_path = _get_str("WAKEWORD_MODEL_PATH", "")
     if legacy_wakeword_model_path:
         wakeword_model_paths.append(legacy_wakeword_model_path)
+
+    llm_provider = _get_str("LLM_PROVIDER", "")
+    llm_model = _get_str("LLM_MODEL", "")
+    llm_base_url = _get_str("LLM_BASE_URL", "")
+
+    if not llm_base_url:
+        llm_base_url = "http://127.0.0.1:1234/v1"
 
     return VoiceConfig(
         root_dir=ROOT_DIR,
@@ -170,12 +173,10 @@ def load_config() -> VoiceConfig:
             url=_get_str("OPENCODE_URL", "http://127.0.0.1:4096"),
             agent=_get_str("OPENCODE_AGENT", "machine-spirit"),
         ),
-        lmstudio=LMStudioConfig(
-            base_url=_get_str("LMSTUDIO_BASE_URL", "http://127.0.0.1:1234/v1"),
-            model=_get_str("LMSTUDIO_MODEL", ""),
-            api_key=_get_str("LMSTUDIO_API_KEY", "lm-studio"),
-            temperature=_get_float("LMSTUDIO_TEMPERATURE", 0.2),
-            max_tokens=_get_int("LMSTUDIO_MAX_TOKENS", 4096),
+        llm=LLMConfig(
+            provider=llm_provider,
+            model=llm_model,
+            base_url=llm_base_url,
         ),
         wakeword=WakeWordConfig(
             backend=_get_str("WAKEWORD_BACKEND", "auto"),
@@ -184,11 +185,13 @@ def load_config() -> VoiceConfig:
             builtin_models=_get_csv("WAKEWORD_BUILTIN_MODELS"),
             inference_frame_ms=_get_int("WAKEWORD_INFERENCE_FRAME_MS", 80),
             speech_listen_seconds=_get_float("WAKEWORD_SPEECH_LISTEN_SECONDS", 4.0),
+            speech_typo_tolerance_percent=_get_float("WAKEWORD_SPEECH_TYPO_TOLERANCE_PERCENT", 20.0),
         ),
         whisper=WhisperConfig(
             model=_get_str("WHISPER_MODEL", "small"),
             device=_get_str("WHISPER_DEVICE", "auto"),
             compute_type=_get_str("WHISPER_COMPUTE_TYPE", "default"),
+            language=_get_str("WHISPER_LANGUAGE", voice_language),
         ),
         ritual=RitualConfig(
             enabled=_get_bool("WAKE_RITUAL_ENABLED", True),
@@ -197,14 +200,13 @@ def load_config() -> VoiceConfig:
             max_attempts=_get_int("RITUAL_MAX_ATTEMPTS", 1),
         ),
         tts=TTSConfig(
-            backend=_get_str("TTS_BACKEND", "say"),
-            voice=_get_str("TTS_VOICE", "piper-default"),
+            backend=_get_str("TTS_BACKEND", "silero"),
+            voice=_get_str("TTS_VOICE", ""),
             output_sample_rate=_get_int("TTS_OUTPUT_SAMPLE_RATE", 22050),
             say_voice=_get_str("TTS_SAY_VOICE", ""),
-            piper_bin=_get_str("TTS_PIPER_BIN", "piper"),
-            piper_model_path=_get_str("TTS_PIPER_MODEL_PATH", ""),
-            piper_config_path=_get_str("TTS_PIPER_CONFIG_PATH", ""),
-            piper_speaker=_get_optional_int("TTS_PIPER_SPEAKER"),
+            silero_language=_get_str("TTS_SILERO_LANGUAGE", _default_silero_language(voice_language)),
+            silero_model_id=_get_str("TTS_SILERO_MODEL_ID", _default_silero_model_id(voice_language)),
+            silero_voice=_get_str("TTS_SILERO_VOICE", _default_silero_voice(voice_language)),
             playback_speed=_get_float("TTS_PLAYBACK_SPEED", 0.94),
             fx_enabled=_get_bool("TTS_FX_ENABLED", False),
             fx_lowpass_window=_get_int("TTS_FX_LOWPASS_WINDOW", 9),
@@ -229,14 +231,40 @@ def load_config() -> VoiceConfig:
             vad_mode=_get_int("REQUEST_VAD_MODE", 2),
             vad_frame_ms=_get_int("REQUEST_VAD_FRAME_MS", 30),
             vad_start_timeout_seconds=_get_float("REQUEST_VAD_START_TIMEOUT_SECONDS", 4.0),
-            vad_silence_seconds=_get_float("REQUEST_VAD_SILENCE_SECONDS", 1.0),
+            vad_silence_seconds=_get_float("REQUEST_VAD_SILENCE_SECONDS", 2.0),
+            vad_followup_start_timeout_seconds=_get_float("REQUEST_VAD_FOLLOWUP_START_TIMEOUT_SECONDS", 0.7),
             vad_preroll_ms=_get_int("REQUEST_VAD_PREROLL_MS", 300),
-        ),
-        control_phrases=ControlPhrases(
-            confirmation=_get_str("CONFIRMATION_PHRASE", "confirm execution"),
-            cancel=_get_str("CANCEL_PHRASE", "cancel directive"),
+            post_tts_cooldown_seconds=_get_float("POST_TTS_COOLDOWN_SECONDS", 1.5),
         ),
         i18n=I18nConfig(
-            profile=_get_str("VOICE_PROFILE", "machine-spirit.ru"),
+            language=voice_language,
+            profile=_get_str("VOICE_PROFILE", _default_voice_profile(voice_language)),
         ),
     )
+
+
+def _normalize_voice_language(value: str) -> str:
+    normalized = (value or "").strip().lower()
+    return normalized or "en"
+
+
+def _default_voice_profile(language: str) -> str:
+    return f"machine-spirit.{language}"
+
+
+def _default_silero_language(language: str) -> str:
+    if language in {"ru", "en", "de", "es", "fr"}:
+        return language
+    return "en"
+
+
+def _default_silero_model_id(language: str) -> str:
+    if language == "ru":
+        return "v5_5_ru"
+    return "v3_en"
+
+
+def _default_silero_voice(language: str) -> str:
+    if language == "ru":
+        return "aidar"
+    return "en_80"

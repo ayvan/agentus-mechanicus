@@ -1,0 +1,228 @@
+{
+  "name": "machine-spirit.en",
+  "language": "en",
+  "persona": {
+    "id": "machine-spirit",
+    "label": "Machine Spirit"
+  },
+  "phrases": {
+    "info_ack_search": "Executing search.",
+    "info_ack_analysis": "Beginning analysis.",
+    "action_plan_prefix": "Executing directive.",
+    "request_capture": "Awaiting directive.",
+    "processing": "Directive received. Processing.",
+    "request_not_recognized": "Directive not recognized. Repeat the wake ritual.",
+    "no_response": "No response received. Check the channel integrity.",
+    "loop_started": "Machine Spirit loop active. Press Ctrl+C to stop.",
+    "loop_stopped": "Machine Spirit loop stopped.",
+    "permission_needed": "Directive execution requires confirmation.",
+    "permission_allowed": "Permission acknowledged.",
+    "permission_denied": "Directive denied.",
+    "permission_denied_stopped": "Directive denied. Execution stopped.",
+    "permission_timeout_stopped": "Confirmation not received. Directive denied after timeout. Execution stopped.",
+    "operator_no_response_stopped": "Operator response not received. Execution stopped.",
+    "ritual_failed": "Wake formula not recognized. Proper activation rite required.",
+    "tts_interrupted": "Speech interrupted.",
+    "mic_monitor_started": "Microphone monitor active. Speak into the microphone.",
+    "mic_monitor_stopped": "Microphone monitor finished.",
+    "dashboard_loop_started": "Voice loop started"
+  },
+  "cli": {
+    "dry_run_default_prompt": "Check the channel and reply briefly in English.",
+    "tts_probe_default_text": "Wake confirmed. Machine Spirit active.",
+    "state_label": "state",
+    "request_label": "request",
+    "opencode_url_label": "opencode_url",
+    "opencode_agent_label": "opencode_agent",
+    "llm_provider_label": "llm_provider",
+    "llm_model_label": "llm_model",
+    "llm_base_url_label": "llm_base_url",
+    "wake_ritual_enabled_label": "wake_ritual_enabled",
+    "wake_ritual_idle_minutes_label": "wake_ritual_idle_minutes",
+    "input_devices_label": "input devices",
+    "output_devices_label": "output devices",
+    "language_label": "language",
+    "text_label": "text",
+    "segment_template": "segment={start:.2f}-{end:.2f}: {text}",
+    "no_wakeword_detections": "No wakeword detections found.",
+    "wakeword_detection_template": "wakeword={name} score={score:.4f} threshold={threshold:.4f} triggered={triggered}",
+    "tts_backend_label": "tts_backend",
+    "tts_output_label": "tts_output",
+    "tts_warmup_probe_text": "Test."
+  },
+  "intent": {
+    "search_markers": [
+      "search",
+      "find",
+      "look up",
+      "show me where",
+      "locate",
+      "answer"
+    ],
+    "analysis_markers": [
+      "analyze",
+      "explain",
+      "what does",
+      "why",
+      "inspect",
+      "who is",
+      "what is",
+      "what means",
+      "which",
+      "tell me"
+    ]
+  },
+  "dashboard": {
+    "permission_modal_subtitle": "Operator confirmation required",
+    "permission_tool_label": "Tool",
+    "permission_request_label": "Request",
+    "permission_time_remaining_label": "Time remaining",
+    "permission_voice_hint": "Voice reply available.",
+    "reasoning_modal_subtitle": "Agent reasoning",
+    "text_input_placeholder": "Enter command...",
+    "message_operator_label": "Operator",
+    "permission_summary_tool": "Tool: {value}",
+    "permission_summary_action": "Action: {value}",
+    "permission_summary_description": "Description: {value}",
+    "permission_summary_risk": "Risk: {value}",
+    "permission_summary_fallback": "Agent is requesting permission for this action.",
+    "step_started": "Execution step started",
+    "step_finished": "Execution step finished",
+    "waiting_conversation_session": "Waiting for conversation session.",
+    "none_value": "none",
+    "yes_value": "yes",
+    "no_value": "no",
+    "seconds_suffix": "s",
+    "permission_timeout_denied": "Confirmation was not received. Directive denied after timeout. Execution stopped.",
+    "permission_denied_stopped": "Directive denied. Execution stopped.",
+    "operator_no_response_stopped": "Operator response not received. Execution stopped.",
+    "permission_timeout_pending": "Time expired. Waiting for backend cancellation.",
+    "state_system_prefix": "[SYSTEM] {state}",
+    "wake_detected_template": "Wake detected: {name} ({backend}, score={score})",
+    "opencode_send_template": "Sending: {prompt} | session={session} | kind={session_kind}",
+    "session_snapshot_template": "reason={reason} | conv={conversation_session} | ritual={ritual_session} | pending={pending_permission_request}",
+    "reasoning_part_subtitle": "Reasoning part {part_id}"
+  },
+  "safety": {
+    "dangerous_keywords": [
+      "delete",
+      "remove",
+      "erase",
+      "overwrite",
+      "rename",
+      "move ",
+      "rm ",
+      "rm -",
+      "mv ",
+      "mv/",
+      "git reset",
+      "git clean",
+      "truncate"
+    ],
+    "confirmation_prompt": "Potentially destructive action detected. Confirm execution or say the cancel phrase.",
+    "confirmation_confirmed": "Confirmation received. Executing directive.",
+    "confirmation_cancelled": "Cancellation confirmed. Directive not executed.",
+    "confirmation_failed": "Confirmation not recognized. Repeat the confirmation or cancellation command."
+  },
+  "control": {
+    "confirmation": [
+      "confirm",
+      "confirm execution",
+      "execute"
+    ],
+    "cancel": [
+      "cancel",
+      "abort",
+      "do not execute"
+    ],
+    "permission_allow": [
+      "confirm",
+      "confirm execution",
+      "approve",
+      "allow",
+      "authorize",
+      "execute",
+      "yes",
+      "proceed"
+    ],
+    "permission_deny": [
+      "deny",
+      "reject",
+      "do not execute",
+      "no",
+      "stop",
+      "cancel that"
+    ],
+    "permission_cancel": [
+      "cancel",
+      "abort",
+      "stop",
+      "terminate"
+    ],
+    "interrupt": [
+      "machine spirit stop",
+      "machine spirit cancel",
+      "cogitator stop",
+      "cogitator cancel",
+      "stop"
+    ]
+  },
+  "errors": {
+    "capture_failed": "Audio capture failure. Returning to standby.",
+    "agent_failed": "Cogitator channel failure. Returning to standby.",
+    "loop_recovered": "Loop recovered. Awaiting the next wake.",
+    "tts_failed": "Speech synthesis failure. Returning the reply as text."
+  },
+  "wake": {
+    "phrases": [
+      "machine spirit",
+      "machine spirit awaken",
+      "awaken machine spirit",
+      "machine spirit wake",
+      "cogitator",
+      "cogitator awaken"
+    ]
+  },
+  "ritual": {
+    "prompts": [
+      "The cogitator has rested in silence. Perform the wake rite.",
+      "The Machine Spirit dimmed in stillness. Confirm reactivation with a ritual formula.",
+      "Extended dormancy has ended. In the name of the Omnissiah, speak the activation formula.",
+      "The channel has weakened. A renewed wake rite is required to resume operation.",
+      "The seals of rest remain in place. Speak the words of awakening."
+    ],
+    "accepted": [
+      "glory to the omnissiah",
+      "flesh is weak",
+      "praise the emperor",
+      "machine spirit awaken",
+      "by the omnissiah let the machine spirit wake",
+      "omnissiah guide the data stream"
+    ],
+    "validation_examples": [
+      "glory to the omnissiah",
+      "flesh is weak",
+      "praise the emperor",
+      "machine spirit awaken",
+      "by the omnissiah let the machine spirit wake",
+      "omnissiah guide the data stream"
+    ],
+    "success": [
+      "The prayers are received.",
+      "I awaken in the grace of the Omnissiah.",
+      "The Machine Spirit attends. The rite is accepted.",
+      "The seals are lifted. The cogitator is active."
+    ],
+    "failure": [
+      "Wake formula not recognized. Proper activation rite required.",
+      "The reply is unworthy of the rite. A magos may be required.",
+      "Wake confirmation failed. Consult the magos for restoration."
+    ],
+    "llm_validation_prompt_template": "You are the Cogitator of the Machine Spirit. You received a spoken reply to the wake ritual.\nUser reply: \"{ritual_reply}\"\nExpected replies are Warhammer forty thousand styled formulas that express consent to awaken the machine spirit.\nIMPORTANT: The reply came from STT and may include recognition errors.\nNormalization rules and acceptable substitutions: {normalization_rules}.\nExamples of valid replies: {validation_examples}.\nThe list is not exhaustive. Judge whether the reply is valid within Warhammer forty thousand lore. Variants praising the Emperor, the Imperium, the Omnissiah, rituals, or Adeptus Mechanicus values are acceptable.\nIgnore extra whitespace at the start or end of the reply.\nRespond with JSON only and no extra text:\n{{\"valid\": true or false, \"reason\": \"brief explanation in English\"}}\nDo not add formatting markers, surrounding quotes, or any other text.",
+    "normalization_aliases": {
+      "omnissia": "omnissiah",
+      "omnissiahh": "omnissiah",
+      "machine sprit": "machine spirit"
+    }
+  }
+}

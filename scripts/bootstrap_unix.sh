@@ -2,9 +2,10 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+OS_NAME="$(uname -s)"
 
-if [[ "$(uname -s)" != "Darwin" ]]; then
-  echo "This bootstrap script is intended for macOS." >&2
+if [[ "$OS_NAME" != "Darwin" && "$OS_NAME" != "Linux" ]]; then
+  echo "Use the PowerShell bootstrap on Windows. This shell bootstrap targets macOS and Linux." >&2
   exit 1
 fi
 
@@ -26,7 +27,7 @@ cat <<'EOF'
 Bootstrap complete.
 
 Next steps:
-1. Grant microphone access to your terminal app in macOS Privacy & Security.
+1. Verify microphone access for your terminal app and audio stack.
 2. Run: ./scripts/check_stack.sh
 3. Run: ./scripts/start_opencode.sh
 4. In another terminal, run: ./scripts/probe_agent.sh

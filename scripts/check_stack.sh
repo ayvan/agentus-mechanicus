@@ -3,12 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
-if [[ "$(uname -s)" != "Darwin" ]]; then
-  echo "This project is currently macOS-first. Current OS is not macOS." >&2
-  exit 1
-fi
-
-echo "Checking macOS-first Machine Spirit stack..."
+echo "Checking Machine Spirit stack..."
 
 if ! command -v python3 >/dev/null 2>&1; then
   echo "[FAIL] python3 not found"
@@ -25,7 +20,7 @@ else
 fi
 
 if [[ ! -d "$ROOT_DIR/.venv" ]]; then
-  echo "[FAIL] .venv not found. Run ./scripts/bootstrap_macos.sh first."
+  echo "[FAIL] .venv not found. Run ./scripts/bootstrap_unix.sh or ./start_machine_spirit.sh first."
   exit 1
 fi
 

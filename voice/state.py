@@ -20,7 +20,10 @@ class BridgeState(str, Enum):
     RECORDING_REQUEST = "recording_request"
     TRANSCRIBING_REQUEST = "transcribing_request"
     WAITING_AGENT = "waiting_agent"
+    AWAITING_PERMISSION = "awaiting_permission"
+    LISTENING_CONTROL = "listening_control"
     SPEAKING_RESPONSE = "speaking_response"
+    INTERRUPTING_TTS = "interrupting_tts"
     ERROR = "error"
 
 
@@ -29,7 +32,8 @@ class BridgeContext:
     config: VoiceConfig
     profile: PersonaProfile
     state: BridgeState = BridgeState.IDLE
-    session_id: str | None = None
+    conversation_session_id: str | None = None
+    ritual_session_id: str | None = None
     last_successful_interaction_at: datetime | None = None
     last_ritual_prompt: str | None = None
     last_ritual_success: str | None = None
@@ -37,6 +41,13 @@ class BridgeContext:
     ritual_attempts: int = 0
     pending_request_text: str | None = None
     pending_confirmation_text: str | None = None
+    pending_permission_request_id: str | None = None
+    pending_permission_payload: dict | None = None
+    pending_permission_session_id: str | None = None
+    pending_permission_deadline_epoch_ms: int | None = None
+    pending_prompt_message_id: str | None = None
+    pending_prompt_worker: object | None = None
+    tts_interrupt_requested: bool = False
     last_response_text: str | None = None
     ritual_phrases: RitualPhrases = field(init=False)
 
@@ -50,6 +61,13 @@ class BridgeContext:
     def reset_pending_request(self) -> None:
         self.pending_request_text = None
         self.pending_confirmation_text = None
+        self.pending_permission_request_id = None
+        self.pending_permission_payload = None
+        self.pending_permission_session_id = None
+        self.pending_permission_deadline_epoch_ms = None
+        self.pending_prompt_message_id = None
+        self.pending_prompt_worker = None
+        self.tts_interrupt_requested = False
 
     def set_state(self, state: BridgeState) -> None:
         self.state = state
@@ -58,7 +76,7 @@ class BridgeContext:
         if not self.config.ritual.enabled:
             return False
         if self.last_successful_interaction_at is None:
-            return False
+            return True
         current_time = now or datetime.now()
         idle_threshold = timedelta(minutes=self.config.ritual.idle_minutes)
         return current_time - self.last_successful_interaction_at > idle_threshold
@@ -69,6 +87,12 @@ def normalize_phrase(text: str) -> str:
     while "  " in normalized:
         normalized = normalized.replace("  ", " ")
     return normalized.rstrip(".!?,:;")
+
+
+def matches_any_phrase(text: str, phrases: Iterable[str]) -> bool:
+    normalized_text = normalize_phrase(text)
+    normalized_phrases = {normalize_phrase(phrase) for phrase in phrases}
+    return normalized_text in normalized_phrases
 
 
 def is_valid_ritual_reply(reply: str, accepted_phrases: Iterable[str]) -> bool:

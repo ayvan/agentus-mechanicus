@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from collections import deque
 import logging
-import sys
+import time
 from dataclasses import dataclass
-from typing import Iterator
+from typing import Iterable, Iterator
 
 import numpy as np
 import sounddevice as sd
@@ -29,13 +29,7 @@ class RecordedAudio:
         return float(len(self.samples)) / float(self.sample_rate)
 
 
-def ensure_macos() -> None:
-    if sys.platform != "darwin":
-        raise RuntimeError("audio_io is currently intended for macOS-first usage")
-
-
 def list_input_devices() -> list[dict]:
-    ensure_macos()
     devices = sd.query_devices()
     results: list[dict] = []
     for index, device in enumerate(devices):
@@ -45,7 +39,6 @@ def list_input_devices() -> list[dict]:
 
 
 def list_output_devices() -> list[dict]:
-    ensure_macos()
     devices = sd.query_devices()
     results: list[dict] = []
     for index, device in enumerate(devices):
@@ -55,7 +48,6 @@ def list_output_devices() -> list[dict]:
 
 
 def record_seconds(audio_config: AudioConfig, duration_seconds: float) -> RecordedAudio:
-    ensure_macos()
     frame_count = int(audio_config.sample_rate * duration_seconds)
     device = audio_config.input_device or None
     LOGGER.info(
@@ -85,7 +77,6 @@ def record_seconds(audio_config: AudioConfig, duration_seconds: float) -> Record
 
 
 def record_until_silence(audio_config: AudioConfig) -> RecordedAudio:
-    ensure_macos()
     _validate_vad_config(audio_config)
 
     frame_count = int(audio_config.sample_rate * (audio_config.vad_frame_ms / 1000.0))
@@ -115,6 +106,7 @@ def record_until_silence(audio_config: AudioConfig) -> RecordedAudio:
         audio_config.request_listen_seconds,
         device or "default",
     )
+    capture_start = time.time()
 
     with sd.InputStream(
         samplerate=audio_config.sample_rate,
@@ -136,7 +128,8 @@ def record_until_silence(audio_config: AudioConfig) -> RecordedAudio:
             if not speech_detected:
                 if is_voiced:
                     speech_detected = True
-                    LOGGER.info("VAD speech start detected at frame=%s", frame_index)
+                    elapsed = time.time() - capture_start
+                    LOGGER.info("VAD speech start detected at frame=%s elapsed=%.3fs", frame_index, elapsed)
                     captured_frames.extend(preroll)
                     silent_frames_after_speech = 0
                 elif frame_index + 1 >= start_timeout_frames:
@@ -172,7 +165,6 @@ def record_until_silence(audio_config: AudioConfig) -> RecordedAudio:
 
 
 def iter_input_frames(audio_config: AudioConfig, frame_count: int) -> Iterator[np.ndarray]:
-    ensure_macos()
     if frame_count <= 0:
         raise RuntimeError("Input frame size must be positive")
 
@@ -200,6 +192,57 @@ def iter_input_frames(audio_config: AudioConfig, frame_count: int) -> Iterator[n
 
 def save_wav(recorded_audio: RecordedAudio, output_path: str) -> None:
     sf.write(output_path, recorded_audio.samples, recorded_audio.sample_rate)
+
+
+def concatenate_recordings(recordings: Iterable[RecordedAudio]) -> RecordedAudio:
+    items = list(recordings)
+    if not items:
+        return RecordedAudio(samples=np.zeros(0, dtype=np.float32), sample_rate=0)
+
+    sample_rate = next((item.sample_rate for item in items if item.sample_rate > 0), items[0].sample_rate)
+    chunks: list[np.ndarray] = []
+    for item in items:
+        if item.sample_rate not in {0, sample_rate}:
+            raise RuntimeError("Cannot concatenate recordings with different sample rates")
+        if len(item.samples) == 0:
+            continue
+        chunks.append(item.samples.astype(np.float32, copy=False))
+
+    if not chunks:
+        return RecordedAudio(samples=np.zeros(0, dtype=np.float32), sample_rate=sample_rate)
+
+    return RecordedAudio(
+        samples=np.concatenate(chunks).astype(np.float32, copy=False),
+        sample_rate=sample_rate,
+    )
+
+
+def concatenate_recordings_with_silence(recordings: Iterable[RecordedAudio], silence_seconds: float) -> RecordedAudio:
+    items = list(recordings)
+    if not items:
+        return RecordedAudio(samples=np.zeros(0, dtype=np.float32), sample_rate=0)
+
+    sample_rate = next((item.sample_rate for item in items if item.sample_rate > 0), items[0].sample_rate)
+    silence_samples = max(0, int(sample_rate * silence_seconds))
+    silence_chunk = np.zeros(silence_samples, dtype=np.float32) if silence_samples > 0 else None
+    chunks: list[np.ndarray] = []
+
+    for item in items:
+        if item.sample_rate not in {0, sample_rate}:
+            raise RuntimeError("Cannot concatenate recordings with different sample rates")
+        if len(item.samples) == 0:
+            continue
+        if chunks and silence_chunk is not None:
+            chunks.append(silence_chunk)
+        chunks.append(item.samples.astype(np.float32, copy=False))
+
+    if not chunks:
+        return RecordedAudio(samples=np.zeros(0, dtype=np.float32), sample_rate=sample_rate)
+
+    return RecordedAudio(
+        samples=np.concatenate(chunks).astype(np.float32, copy=False),
+        sample_rate=sample_rate,
+    )
 
 
 def _validate_vad_config(audio_config: AudioConfig) -> None:

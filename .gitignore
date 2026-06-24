@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# Local audio and model artifacts
+audio_tmp/
+recordings/
+outputs/
+models/**/*.onnx
+models/**/*.bin
+models/**/*.json
+models/**/*.wav
+
+# macOS
+.DS_Store

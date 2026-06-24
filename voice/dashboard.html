@@ -1,0 +1,2449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Machine Spirit — Dashboard</title>
+<style>
+  :root {
+    --bg: #071008;
+    --bg-deep: #030704;
+    --panel-bg: #0c160d;
+    --panel-plate: #132114;
+    --border: #214526;
+    --border-soft: #122616;
+    --bronze: #2c6a34;
+    --brass: #7df08f;
+    --gold-dim: #2f7c3b;
+    --gold-bright: #b5ffbf;
+    --parchment: #b7ffbf;
+    --wax-red: #8d2f2f;
+    --warning: #d8ff6a;
+    --green: #63ff7b;
+    --green-dim: #3ab554;
+    --green-dark: #16301b;
+    --oxide: #7dff9d;
+    --cyan: #8bffb0;
+    --red: #ff6b6b;
+    --font: 'Courier New', 'Consolas', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--parchment);
+    font-family: var(--font);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background-image:
+      radial-gradient(circle at top, rgba(99, 255, 123, 0.09), transparent 42%),
+      linear-gradient(180deg, rgba(10, 20, 11, 0.95) 0%, rgba(5, 10, 6, 0.99) 100%);
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 24px 20px;
+    border-bottom: 2px solid var(--border);
+    background: linear-gradient(180deg, #122115 0%, #0a140b 52%, var(--bg) 100%);
+    flex-shrink: 0;
+    position: relative;
+    gap: 8px;
+  }
+
+  .header::after {
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  }
+
+  .header::before, .header::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, var(--green-dim) 0%, var(--border-soft) 100%);
+  }
+  .header::before { left: 0; }
+  .header::after { right: 0; }
+
+  .header-title {
+    font-size: 20px;
+    letter-spacing: 8px;
+    text-transform: uppercase;
+    color: var(--brass);
+    text-shadow: 0 0 12px rgba(99, 255, 123, 0.35);
+    text-align: center;
+  }
+
+  .header-title::before,
+  .header-title::after {
+    content: '||';
+    color: var(--gold-dim);
+    margin: 0 14px;
+    letter-spacing: 2px;
+  }
+
+  .header-subtitle {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #65b774;
+    opacity: 0.9;
+  }
+
+  .header-symbol {
+    width: 160px;
+    height: 160px;
+  }
+
+  .header-symbol svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 12px rgba(99, 255, 123, 0.25));
+  }
+
+  .machine-sigil .sigil-fill { fill: var(--brass); }
+  .machine-sigil .sigil-stroke { stroke: var(--brass); }
+  .machine-sigil .void-fill { fill: var(--bg); }
+  .machine-sigil .dim-fill { fill: var(--gold-dim); }
+  .machine-sigil .void-stroke { fill: none; stroke: var(--bg); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+  .machine-sigil .center-seam { stroke: var(--bg); stroke-width: 5; stroke-linecap: butt; }
+  .machine-sigil .cable { fill: none; stroke: var(--wax-red); stroke-width: 12; stroke-linecap: round; }
+  .machine-sigil .fine-line { fill: none; stroke: var(--bg); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* State bar */
+  .state-bar {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--warning);
+    background: linear-gradient(180deg, rgba(18, 34, 20, 0.78), rgba(9, 17, 10, 0.9));
+    flex-shrink: 0;
+    min-height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .state-bar .state-text {
+    flex: 1;
+  }
+
+  .state-bar .state-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--oxide);
+    flex-shrink: 0;
+    margin-left: 16px;
+  }
+
+  .state-rune {
+    min-width: 18px;
+    text-align: center;
+    color: var(--gold-bright);
+    opacity: 0.9;
+    text-shadow: 0 0 8px rgba(99, 255, 123, 0.22);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border-soft);
+    border: 1px solid var(--gold-dim);
+    transition: background 0.3s;
+  }
+  .status-dot.connected {
+    background: var(--brass);
+    box-shadow: 0 0 6px rgba(99, 255, 123, 0.6);
+  }
+  .status-dot.error {
+    background: var(--red);
+    box-shadow: 0 0 6px rgba(207, 92, 73, 0.6);
+  }
+
+  /* Panels */
+  .panels {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(16, 27, 17, 0.94), rgba(7, 12, 8, 0.98));
+    box-shadow: inset 0 0 0 1px rgba(99, 255, 123, 0.08);
+    min-width: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 22px;
+    background: linear-gradient(180deg, rgba(181, 255, 191, 0.05), transparent);
+    pointer-events: none;
+  }
+
+  .panel::after {
+    content: '';
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.25);
+    box-shadow:
+      -14px 0 0 rgba(0, 0, 0, 0.18),
+      0 0 0 1px rgba(99, 255, 123, 0.1);
+    pointer-events: none;
+  }
+
+  .panel-vox {
+    background:
+      linear-gradient(180deg, rgba(16, 24, 17, 0.95), rgba(8, 12, 8, 0.98)),
+      repeating-linear-gradient(90deg, rgba(99, 255, 123, 0.025), rgba(99, 255, 123, 0.025) 1px, transparent 1px, transparent 14px);
+  }
+
+  .panel-cogitator {
+    background:
+      linear-gradient(180deg, rgba(15, 25, 16, 0.96), rgba(7, 11, 8, 0.99)),
+      radial-gradient(circle at top right, rgba(99, 255, 123, 0.06), transparent 36%);
+  }
+
+  .active-permission {
+    display: none;
+    margin: 10px 12px 0;
+    padding: 10px 12px;
+    border: 1px solid #3f8248;
+    background: linear-gradient(180deg, rgba(26, 48, 28, 0.9), rgba(12, 25, 13, 0.96));
+    color: var(--parchment);
+    box-shadow: inset 0 0 0 1px rgba(99, 255, 123, 0.08);
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    position: relative;
+  }
+
+  .active-permission::before {
+    content: 'MANDATUM SANCTIO';
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: rgba(181, 255, 191, 0.52);
+  }
+
+  .active-permission::after {
+    content: '⚙';
+    position: absolute;
+    right: 14px;
+    bottom: 10px;
+    font-size: 22px;
+    color: rgba(158, 47, 36, 0.45);
+    text-shadow: 0 0 6px rgba(158, 47, 36, 0.25);
+  }
+
+  .active-permission.visible {
+    display: block;
+    animation: mandatePulse 1.8s infinite;
+  }
+
+  .active-permission .title {
+    color: var(--brass);
+    font-weight: bold;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+
+  .active-permission .meta {
+    color: var(--cyan);
+    margin-bottom: 6px;
+  }
+
+  .active-permission .detail {
+    color: var(--parchment);
+  }
+
+  .status-stack {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    margin: 8px 10px 0;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .status-card {
+    flex: 1 1 220px;
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(17, 28, 18, 0.82), rgba(9, 15, 10, 0.94));
+    box-shadow: inset 0 0 0 1px rgba(99, 255, 123, 0.05);
+    padding: 4px 7px;
+    font-size: 10px;
+    line-height: 1.2;
+    position: relative;
+    min-width: 0;
+  }
+
+  .status-card::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(181, 255, 191, 0.16), transparent);
+  }
+
+  .status-card .title {
+    color: var(--brass);
+    text-transform: uppercase;
+    margin: 0 0 1px 0;
+    line-height: 1.05;
+  }
+
+  .status-card .litany {
+    font-size: 8px;
+    letter-spacing: 1.6px;
+    color: #5aa266;
+    margin: 2px 0 0 0;
+    line-height: 1.05;
+    text-transform: uppercase;
+  }
+
+  .status-card .body {
+    color: var(--parchment);
+    margin: 0;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .status-card .body strong {
+    color: var(--oxide);
+  }
+
+  .panel-header {
+    padding: 6px 12px;
+    background: linear-gradient(180deg, var(--panel-plate) 0%, var(--panel-bg) 100%);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--brass);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+  }
+
+  .panel-header .icon {
+    font-size: 14px;
+    color: var(--gold-bright);
+  }
+
+  .panel-header .panel-rune {
+    margin-left: 4px;
+    color: #58a364;
+    letter-spacing: 1px;
+    font-size: 10px;
+  }
+
+  .panel-header .count {
+    margin-left: auto;
+    color: var(--gold-dim);
+    font-size: 10px;
+  }
+
+  .terminal {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    background: linear-gradient(180deg, rgba(8, 13, 9, 0.97), rgba(4, 7, 5, 0.99));
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dim) transparent;
+    position: relative;
+  }
+
+  .panel-vox .terminal {
+    background:
+      linear-gradient(180deg, rgba(10, 14, 10, 0.97), rgba(4, 7, 5, 0.99)),
+      repeating-linear-gradient(90deg, rgba(99, 255, 123, 0.025), rgba(99, 255, 123, 0.025) 1px, transparent 1px, transparent 16px);
+  }
+
+  .panel-cogitator .terminal {
+    min-height: 180px;
+    background:
+      linear-gradient(180deg, rgba(9, 14, 10, 0.97), rgba(4, 7, 5, 1)),
+      radial-gradient(circle at top right, rgba(99, 255, 123, 0.03), transparent 34%);
+  }
+
+  .terminal::-webkit-scrollbar { width: 6px; }
+  .terminal::-webkit-scrollbar-track { background: transparent; }
+  .terminal::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 3px; }
+
+  /* Log lines */
+  .log-line {
+    margin-bottom: 2px;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
+  .log-line.tts-block {
+    margin: 8px 0 10px;
+    padding: 8px 10px;
+    border: 1px solid rgba(99, 255, 123, 0.22);
+    background: linear-gradient(180deg, rgba(16, 31, 18, 0.88), rgba(8, 16, 9, 0.96));
+    box-shadow:
+      inset 0 0 0 1px rgba(181, 255, 191, 0.04),
+      0 0 10px rgba(99, 255, 123, 0.04);
+  }
+
+  .log-line.tts-block .timestamp {
+    display: inline-block;
+    margin-bottom: 4px;
+  }
+
+  .log-line.tts-block .tag {
+    margin-bottom: 4px;
+  }
+
+  .log-line.tts-block .text {
+    display: inline-block;
+    margin-top: 2px;
+  }
+
+  .log-line .timestamp {
+    color: #37653d;
+    margin-right: 8px;
+    user-select: none;
+  }
+
+  .log-line .tag {
+    display: inline-block;
+    padding: 1px 6px;
+    margin-right: 6px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: bold;
+    text-transform: uppercase;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    box-shadow:
+      inset 0 1px 0 rgba(181, 255, 191, 0.08),
+      0 1px 0 rgba(0, 0, 0, 0.2);
+  }
+
+  .tag-vocal { background: linear-gradient(180deg, #18301c, #0e1d11); color: var(--brass); }
+  .tag-stt { background: linear-gradient(180deg, #14311a, #0d2011); color: var(--oxide); }
+  .tag-state { background: linear-gradient(180deg, #2a4a2f, #17301b); color: var(--warning); }
+  .tag-opencode { background: linear-gradient(180deg, #172d1a, #0d1b0f); color: var(--parchment); }
+  .tag-tool { background: linear-gradient(180deg, #1d3d24, #112516); color: #aaffb7; }
+  .tag-mcp { background: linear-gradient(180deg, #1a3420, #102015); color: #b5ffbf; }
+  .tag-perm { background: linear-gradient(180deg, #214c29, #143019); color: #d8ff6a; }
+  .tag-patch { background: linear-gradient(180deg, #17361d, #0e2212); color: #abffb8; }
+  .tag-control { background: linear-gradient(180deg, #21412a, #132819); color: #c6ffd0; }
+  .tag-tts { background: linear-gradient(180deg, #1a331f, #102014); color: #bcffc6; }
+  .tag-error { background: linear-gradient(180deg, #4a1616, #2b0c0c); color: #ff8f8f; }
+  .tag-ritual { background: linear-gradient(180deg, #29512f, #16321b); color: #d8ff6a; }
+  .tag-info { background: linear-gradient(180deg, #203224, #122015); color: #b7ffbf; }
+
+  .divider-ornament {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 12px 0;
+    color: #3fa851;
+    opacity: 0.8;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .divider-ornament::before,
+  .divider-ornament::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(99, 255, 123, 0.35), transparent);
+  }
+
+  .log-line .text { color: var(--parchment); }
+  .log-line .text-amber { color: var(--warning); }
+  .log-line .text-cyan { color: var(--oxide); }
+  .log-line .text-red { color: var(--red); }
+  .log-line .text-dim { color: #4d8556; }
+
+  body.alert-permission {
+    background-image:
+      radial-gradient(circle at top, rgba(141, 47, 47, 0.12), transparent 34%),
+      radial-gradient(circle at top, rgba(99, 255, 123, 0.08), transparent 48%),
+      linear-gradient(180deg, rgba(12, 19, 13, 0.96) 0%, rgba(5, 9, 6, 0.99) 100%);
+  }
+
+  body.alert-permission .panel-cogitator {
+    box-shadow:
+      inset 0 0 0 1px rgba(99, 255, 123, 0.08),
+      0 0 22px rgba(141, 47, 47, 0.14);
+  }
+
+  body.alert-permission .state-bar {
+    border-bottom-color: rgba(158, 47, 36, 0.45);
+  }
+
+  body.alert-permission .divider-ornament {
+    color: #7eff93;
+  }
+
+  .header.alert .header-symbol svg {
+    filter: drop-shadow(0 0 14px rgba(99, 255, 123, 0.3));
+  }
+
+  @keyframes mandatePulse {
+    0%, 100% { box-shadow: inset 0 0 0 1px rgba(99, 255, 123, 0.08), 0 0 0 rgba(99, 255, 123, 0); }
+    50% { box-shadow: inset 0 0 0 1px rgba(99, 255, 123, 0.14), 0 0 18px rgba(99, 255, 123, 0.2); }
+  }
+
+  /* Scanline effect */
+   body::after {
+     content: '';
+     position: fixed;
+     top: 0; left: 0; right: 0; bottom: 0;
+     background: repeating-linear-gradient(
+       0deg,
+       transparent,
+       transparent 2px,
+       rgba(0, 0, 0, 0.06) 2px,
+       rgba(0, 0, 0, 0.06) 4px
+     );
+     pointer-events: none;
+     z-index: 9999;
+   }
+
+   /* Text input bar */
+   .input-bar {
+     flex-shrink: 0;
+     padding: 8px 12px;
+     border-top: 1px solid var(--border);
+     background: linear-gradient(180deg, rgba(9, 17, 10, 0.95), rgba(6, 11, 7, 0.98));
+     display: flex;
+     gap: 8px;
+     align-items: center;
+   }
+
+   .input-bar::before {
+     content: '';
+     position: absolute;
+     top: 0;
+     left: 24px;
+     right: 24px;
+     height: 1px;
+     background: linear-gradient(90deg, transparent, rgba(99, 255, 123, 0.2), transparent);
+   }
+
+   .input-bar label {
+     font-size: 10px;
+     letter-spacing: 2px;
+     text-transform: uppercase;
+     color: var(--gold-dim);
+     flex-shrink: 0;
+   }
+
+   .input-bar input[type="text"] {
+     flex: 1;
+     background: rgba(4, 8, 5, 0.9);
+     border: 1px solid var(--border);
+     color: var(--parchment);
+     font-family: var(--font);
+     font-size: 12px;
+     padding: 6px 10px;
+     outline: none;
+     transition: border-color 0.3s, box-shadow 0.3s;
+   }
+
+   .input-bar input[type="text"]::placeholder {
+     color: #4d8556;
+     font-style: italic;
+     letter-spacing: 1px;
+   }
+
+   .input-bar input[type="text"]:focus {
+     border-color: var(--gold-dim);
+     box-shadow: 0 0 8px rgba(99, 255, 123, 0.15);
+   }
+
+   .input-bar button {
+     background: linear-gradient(180deg, #1a331f, #0e1d11);
+     border: 1px solid var(--bronze);
+     color: var(--brass);
+     font-family: var(--font);
+     font-size: 10px;
+     letter-spacing: 2px;
+     text-transform: uppercase;
+     padding: 6px 14px;
+     cursor: pointer;
+     transition: background 0.3s, border-color 0.3s;
+     flex-shrink: 0;
+   }
+
+   .input-bar button:hover {
+     background: linear-gradient(180deg, #2a5030, #16301b);
+     border-color: var(--gold-dim);
+   }
+
+   /* Connecting animation */
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  .connecting { animation: pulse 1.5s infinite; }
+
+  .opencode-empty {
+    padding: 18px 14px;
+    color: #5d8d65;
+    letter-spacing: 1px;
+  }
+
+  .opencode-entry {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border: 1px solid rgba(33, 69, 38, 0.9);
+    background: linear-gradient(180deg, rgba(12, 22, 13, 0.95), rgba(6, 10, 7, 0.98));
+    box-shadow: inset 0 0 0 1px rgba(99, 255, 123, 0.04);
+  }
+
+  .opencode-entry.user {
+    border-color: rgba(61, 109, 69, 0.95);
+    background: linear-gradient(180deg, rgba(15, 28, 16, 0.95), rgba(7, 12, 8, 0.98));
+  }
+
+  .opencode-entry.error {
+    border-color: rgba(141, 47, 47, 0.9);
+    background: linear-gradient(180deg, rgba(39, 16, 16, 0.94), rgba(19, 8, 8, 0.98));
+  }
+
+  .opencode-entry-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .opencode-entry-time {
+    color: #46744d;
+    font-size: 10px;
+  }
+
+  .opencode-entry-title {
+    color: var(--brass);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .opencode-entry-body {
+    color: var(--parchment);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .opencode-entry-meta {
+    margin-top: 8px;
+    color: #7ec689;
+    font-size: 10px;
+    white-space: pre-wrap;
+  }
+
+  .opencode-entry-actions {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .opencode-inline-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .opencode-inline-row .opencode-entry-body {
+    margin: 0;
+  }
+
+  .metal-button {
+    background: linear-gradient(180deg, #1b341f, #102115);
+    border: 1px solid var(--bronze);
+    color: var(--brass);
+    font-family: var(--font);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, opacity 0.2s;
+  }
+
+  .metal-button:hover:not(:disabled) {
+    border-color: var(--gold-dim);
+    background: linear-gradient(180deg, #285130, #16301b);
+  }
+
+  .metal-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .metal-button.danger {
+    border-color: rgba(141, 47, 47, 0.95);
+    color: #ffc0c0;
+    background: linear-gradient(180deg, rgba(72, 22, 22, 0.95), rgba(39, 12, 12, 0.98));
+  }
+
+  .metal-button.allow {
+    border-color: rgba(99, 255, 123, 0.55);
+    color: #d7ffdd;
+  }
+
+  .runtime-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    margin-left: 8px;
+    border: 1px solid rgba(99, 255, 123, 0.18);
+    color: var(--warning);
+    background: rgba(19, 33, 20, 0.78);
+    font-size: 10px;
+  }
+
+  .overlay-backdrop {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(2, 5, 3, 0.82);
+    z-index: 10000;
+  }
+
+  .overlay-backdrop.visible {
+    display: flex;
+  }
+
+  .overlay-panel {
+    width: min(760px, 100%);
+    max-height: min(84vh, 900px);
+    overflow: auto;
+    border: 1px solid rgba(99, 255, 123, 0.26);
+    background: linear-gradient(180deg, rgba(12, 20, 13, 0.98), rgba(6, 10, 7, 0.99));
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(181, 255, 191, 0.05);
+    padding: 18px;
+    position: relative;
+  }
+
+  .overlay-panel.permission-panel {
+    border-color: rgba(141, 47, 47, 0.72);
+    box-shadow: 0 0 40px rgba(141, 47, 47, 0.12), inset 0 0 0 1px rgba(181, 255, 191, 0.05);
+  }
+
+  .overlay-title {
+    color: var(--brass);
+    font-size: 18px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .overlay-subtitle {
+    margin-top: 6px;
+    color: #86d293;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .overlay-grid {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+  }
+
+  .overlay-metric {
+    padding: 10px 12px;
+    border: 1px solid rgba(33, 69, 38, 0.9);
+    background: rgba(12, 19, 13, 0.92);
+  }
+
+  .overlay-metric-label {
+    color: #6eb87a;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .overlay-metric-value {
+    margin-top: 6px;
+    color: var(--parchment);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .overlay-body {
+    margin-top: 14px;
+    color: var(--parchment);
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.5;
+  }
+
+  .overlay-body details {
+    margin-top: 14px;
+    border: 1px solid rgba(33, 69, 38, 0.9);
+    background: rgba(8, 13, 9, 0.95);
+    padding: 10px 12px;
+  }
+
+  .overlay-body summary {
+    cursor: pointer;
+    color: var(--warning);
+  }
+
+  .overlay-actions {
+    margin-top: 16px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .overlay-hint {
+    margin-top: 14px;
+    color: #89d795;
+    font-size: 11px;
+  }
+
+  .countdown-bar {
+    margin-top: 12px;
+    height: 8px;
+    border: 1px solid rgba(99, 255, 123, 0.18);
+    background: rgba(9, 14, 10, 0.95);
+    overflow: hidden;
+  }
+
+  .countdown-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, rgba(141, 47, 47, 0.95), rgba(216, 255, 106, 0.9), rgba(99, 255, 123, 0.9));
+    transform-origin: left center;
+  }
+
+  .countdown-critical .countdown-bar-fill {
+    background: linear-gradient(90deg, rgba(141, 47, 47, 0.95), rgba(255, 107, 107, 0.92));
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="header-title">Agentus Mechanicus</span>
+  <span class="header-subtitle">Omnissiah Interface Node · Vox et Cogitator</span>
+  <div class="header-symbol">
+    <svg class="machine-sigil" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <clipPath id="left-half"><rect x="0" y="0" width="256" height="512"/></clipPath>
+        <clipPath id="right-half"><rect x="256" y="0" width="256" height="512"/></clipPath>
+      </defs>
+
+      <path class="sigil-fill" fill-rule="evenodd" d="M238 35h36v46a176 176 0 0 1 62 16l23-40l34 20l-23 40a181 181 0 0 1 45 45l40-23l20 34l-40 23a176 176 0 0 1 16 62h46v36h-46a176 176 0 0 1-16 62l40 23l-20 34l-40-23a181 181 0 0 1-45 45l23 40l-34 20l-23-40a176 176 0 0 1-62 16v46h-36v-46a176 176 0 0 1-62-16l-23 40l-34-20l23-40a181 181 0 0 1-45-45l-40 23l-20-34l40-23a176 176 0 0 1-16-62H15v-36h46a176 176 0 0 1 16-62l-40-23l20-34l40 23a181 181 0 0 1 45-45l-23-40l34-20l23 40a176 176 0 0 1 62-16V35ZM390 276a134 134 0 1 0-268 0a134 134 0 1 0 268 0Z"/>
+      <path class="void-stroke" d="M238 35h36v46a176 176 0 0 1 62 16l23-40l34 20l-23 40a181 181 0 0 1 45 45l40-23l20 34l-40 23a176 176 0 0 1 16 62h46v36h-46a176 176 0 0 1-16 62l40 23l-20 34l-40-23a181 181 0 0 1-45 45l23 40l-34 20l-23-40a176 176 0 0 1-62 16v46h-36v-46a176 176 0 0 1-62-16l-23 40l-34-20l23-40a181 181 0 0 1-45-45l-40 23l-20-34l40-23a176 176 0 0 1-16-62H15v-36h46a176 176 0 0 1 16-62l-40-23l20-34l40 23a181 181 0 0 1 45-45l-23-40l34-20l23 40a176 176 0 0 1 62-16V35"/>
+
+      <g clip-path="url(#right-half)">
+        <path class="sigil-fill" d="M256 151c58 0 97 42 97 101c0 45-17 58-17 88c0 21-13 33-34 33h-23l-7 39h-16V151Z"/>
+        <path class="void-fill" d="M286 244c28 6 45 26 43 56c-17 0-45-4-62-18c-7-7-3-32 19-38Z"/>
+        <path class="void-fill" d="M282 176c11-4 22-2 30 5l-7 12c-12-2-22-1-31 1l-6-8c3-4 8-8 14-10Z"/>
+        <path class="void-fill" d="M277 318c8 1 14 16 12 31c-9-1-20-5-25-12c1-11 6-19 13-19Z"/>
+        <path class="dim-fill" d="M264 379h13v46h-13zM281 379h13v46h-13zM298 379h13v46h-13z"/>
+      </g>
+
+      <g clip-path="url(#left-half)">
+        <path class="sigil-fill" d="M256 151c-58 0-97 42-97 101c0 43 17 56 17 88c0 21 14 33 35 33h23l7 39h15V151Z"/>
+        <path class="void-fill" d="M223 245c-28 7-45 27-43 55c17 1 46-4 62-19c7-8 2-31-19-36Z"/>
+        <rect class="void-fill" x="150" y="214" width="101" height="91" rx="9"/>
+        <rect class="dim-fill" x="159" y="224" width="83" height="71" rx="6"/>
+        <circle class="void-fill" cx="201" cy="260" r="30"/>
+        <circle class="dim-fill" cx="201" cy="260" r="22"/>
+        <path class="fine-line" d="M187 237v47M197 233v54M207 233v54M217 237v47"/>
+        <path class="dim-fill" d="M164 172c8-22 26-36 49-38c19 7 31 22 34 42l-15 10c-14-18-42-21-63-5l-5-9Z"/>
+        <rect class="dim-fill" x="185" y="132" width="24" height="74" rx="8" transform="rotate(-33 197 169)"/>
+        <rect class="dim-fill" x="218" y="127" width="27" height="70" rx="8" transform="rotate(-12 232 162)"/>
+        <circle class="void-fill" cx="201" cy="164" r="6"/><circle class="void-fill" cx="211" cy="186" r="6"/>
+        <circle class="void-fill" cx="232" cy="154" r="6"/><circle class="void-fill" cx="236" cy="176" r="6"/>
+        <path class="cable" d="M171 137c17 14 33 34 41 55"/>
+        <path class="cable" d="M163 316c8 34 32 56 68 65"/>
+        <path class="cable" d="M147 225c-25 10-44 35-40 62c3 26 22 42 47 46"/>
+        <path class="dim-fill" d="M145 238l-17 16v36l17 16l16-10v-48l-16-10Z"/>
+        <path class="dim-fill" d="M174 323c21 2 44 14 56 33l-7 24c-32-5-57-24-69-56l20-1Z"/>
+        <path class="dim-fill" d="M201 379h13v46h-13zM218 379h13v46h-13zM235 379h13v46h-13z"/>
+      </g>
+
+      <path class="center-seam" d="M256 151V425"/>
+
+      <g opacity="0.42">
+        <path class="void-stroke" d="M0 73h512M0 100h512M0 127h512M0 154h512M0 181h512M0 208h512M0 235h512M0 262h512M0 289h512M0 316h512M0 343h512M0 370h512M0 397h512M0 424h512M0 451h512" stroke-width="8"/>
+      </g>
+      <g opacity="0.72">
+        <circle class="void-fill" cx="256" cy="252" r="10"/>
+        <path class="sigil-stroke" d="M256 120V152M256 352V384M124 252H156M356 252H388" stroke-width="10" stroke-linecap="round"/>
+        <path class="sigil-stroke" d="M170 166l22 22M320 316l22 22M342 166l-22 22M192 316l-22 22" stroke-width="8" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </div>
+</div>
+
+<div class="state-bar">
+  <span class="state-text" id="stateBar">TEMPLUM COGITATORIS — VIGILIA NEXUS SACRI</span>
+  <span class="state-status">
+    <span id="stateRune" class="state-rune">✠</span>
+    <span id="connLabel">NEXUS EXPECTAT</span>
+    <span class="status-dot" id="statusDot"></span>
+  </span>
+</div>
+
+<div class="panels">
+  <!-- Left: Voice Panel -->
+  <div class="panel panel-vox">
+    <div class="panel-header">
+      <span class="icon">&#x1F399;</span>
+      CANALIS VOCIS
+      <span class="panel-rune">VOX-CASTIGATOR</span>
+      <span class="count" id="vocalCount">0</span>
+    </div>
+    <div class="terminal" id="vocalTerminal"></div>
+  </div>
+
+  <!-- Right: OpenCode Panel -->
+  <div class="panel panel-cogitator">
+  <div class="panel-header">
+    <span class="icon">&#x1F5A5;</span>
+    COGITATORIS ACTIO
+    <span class="panel-rune">SIGMA-9 SANCTUM</span>
+    <span class="count" id="opencodeCount">0</span>
+  </div>
+    <div class="status-stack">
+      <div class="status-card" id="sessionStatusCard">
+        <div class="title">SESSIONES</div>
+        <div class="body">Data exspectantur...</div>
+        <div class="litany">memoria ferrum · duplex circuitus</div>
+      </div>
+      <div class="status-card" id="runtimeStatusCard">
+        <div class="title">CURSUS</div>
+        <div class="body">Status ignotus.</div>
+        <div class="litany">ordo signalis · animus vigilat</div>
+      </div>
+    </div>
+    <div class="divider-ornament">sanctified telemetry</div>
+    <div class="active-permission" id="activePermission"></div>
+    <div class="terminal" id="opencodeTerminal"></div>
+  </div>
+</div>
+
+<div class="overlay-backdrop" id="permissionModal">
+  <div class="overlay-panel permission-panel">
+    <div class="overlay-title">Mandatum Exspectat</div>
+    <div class="overlay-subtitle" id="permissionModalSubtitle"></div>
+    <div class="overlay-grid">
+      <div class="overlay-metric">
+        <div class="overlay-metric-label" id="permissionToolLabel"></div>
+        <div class="overlay-metric-value" id="permissionToolValue">-</div>
+      </div>
+      <div class="overlay-metric">
+        <div class="overlay-metric-label" id="permissionRequestLabel"></div>
+        <div class="overlay-metric-value" id="permissionRequestValue">-</div>
+      </div>
+      <div class="overlay-metric countdown-critical" id="permissionCountdownCard">
+        <div class="overlay-metric-label" id="permissionTimeRemainingLabel"></div>
+        <div class="overlay-metric-value" id="permissionCountdownValue">-</div>
+        <div class="countdown-bar"><div class="countdown-bar-fill" id="permissionCountdownFill"></div></div>
+      </div>
+    </div>
+    <div class="overlay-body" id="permissionSummaryValue"></div>
+    <div class="overlay-body">
+      <details>
+        <summary>REVELA DETALIA CRVDA</summary>
+        <div id="permissionDetailsValue"></div>
+      </details>
+    </div>
+    <div class="overlay-actions">
+      <button class="metal-button allow" id="permissionAllowBtn" type="button">ALLOW</button>
+      <button class="metal-button danger" id="permissionDenyBtn" type="button">DENY</button>
+      <button class="metal-button danger" id="permissionAbortBtn" type="button">ABORT</button>
+    </div>
+    <div class="overlay-hint" id="permissionVoiceHint"></div>
+  </div>
+</div>
+
+<div class="overlay-backdrop" id="reasoningModal">
+  <div class="overlay-panel">
+    <div class="overlay-title">Reasoning Record</div>
+    <div class="overlay-subtitle" id="reasoningModalSubtitle"></div>
+    <div class="overlay-body" id="reasoningModalBody"></div>
+    <div class="overlay-actions">
+      <button class="metal-button" id="reasoningCloseBtn" type="button">CLAUDE</button>
+    </div>
+  </div>
+</div>
+
+<!-- Text input bar -->
+<div class="input-bar">
+  <label for="textInput">CASTIGATORIS INPUT:</label>
+  <input type="text" id="textInput" placeholder="" autocomplete="off" spellcheck="false" />
+  <button id="sendBtn" onclick="sendTextCommand()">MITTE</button>
+</div>
+
+<script>
+const vocalTerm = document.getElementById('vocalTerminal');
+const opencodeTerm = document.getElementById('opencodeTerminal');
+const stateBar = document.getElementById('stateBar');
+const statusDot = document.getElementById('statusDot');
+const connLabel = document.getElementById('connLabel');
+const stateRune = document.getElementById('stateRune');
+const vocalCount = document.getElementById('vocalCount');
+const opencodeCount = document.getElementById('opencodeCount');
+const activePermission = document.getElementById('activePermission');
+const sessionStatusCard = document.getElementById('sessionStatusCard');
+const runtimeStatusCard = document.getElementById('runtimeStatusCard');
+const header = document.querySelector('.header');
+const permissionModal = document.getElementById('permissionModal');
+const permissionModalSubtitle = document.getElementById('permissionModalSubtitle');
+const permissionToolValue = document.getElementById('permissionToolValue');
+const permissionRequestValue = document.getElementById('permissionRequestValue');
+const permissionCountdownCard = document.getElementById('permissionCountdownCard');
+const permissionCountdownValue = document.getElementById('permissionCountdownValue');
+const permissionCountdownFill = document.getElementById('permissionCountdownFill');
+const permissionSummaryValue = document.getElementById('permissionSummaryValue');
+const permissionDetailsValue = document.getElementById('permissionDetailsValue');
+const permissionAllowBtn = document.getElementById('permissionAllowBtn');
+const permissionDenyBtn = document.getElementById('permissionDenyBtn');
+const permissionAbortBtn = document.getElementById('permissionAbortBtn');
+const reasoningModal = document.getElementById('reasoningModal');
+const reasoningModalSubtitle = document.getElementById('reasoningModalSubtitle');
+const reasoningModalBody = document.getElementById('reasoningModalBody');
+const reasoningCloseBtn = document.getElementById('reasoningCloseBtn');
+const permissionToolLabel = document.getElementById('permissionToolLabel');
+const permissionRequestLabel = document.getElementById('permissionRequestLabel');
+const permissionTimeRemainingLabel = document.getElementById('permissionTimeRemainingLabel');
+const permissionVoiceHint = document.getElementById('permissionVoiceHint');
+
+let vocalLines = 0;
+let opencodeLines = 0;
+let ws = null;
+let reconnectTimer = null;
+let activePermissionState = null;
+let dashboardConfig = { opencode_url: '', root_dir: '' };
+let dashboardWsPort = null;
+let permissionCountdownTimer = null;
+let opencodePollTimer = null;
+let opencodeSyncInFlight = false;
+let activeReasoningPartID = '';
+let lastTimelineRenderKey = '';
+let dashboardBootstrapped = false;
+let lastRenderedPermissionRequestID = '';
+let lastRenderedPermissionSignature = '';
+let lastAnnouncedPermissionRequestID = '';
+// Backend-reported permission deadline. Polling should keep using that source
+// of truth so reloads preserve the active timeout window.
+let backendPermissionDeadlineAt = 0;
+let backendPermissionDeadlineRequestID = '';
+const dashboardI18nDefaults = {
+  permission_modal_subtitle: 'Operator confirmation required',
+  permission_tool_label: 'Tool',
+  permission_request_label: 'Request',
+  permission_time_remaining_label: 'Time remaining',
+  permission_voice_hint: 'Voice reply available.',
+  reasoning_modal_subtitle: 'Agent reasoning',
+  text_input_placeholder: 'Enter command...',
+  message_operator_label: 'Operator',
+  permission_summary_tool: 'Tool: {value}',
+  permission_summary_action: 'Action: {value}',
+  permission_summary_description: 'Description: {value}',
+  permission_summary_risk: 'Risk: {value}',
+  permission_summary_fallback: 'Agent is requesting permission for this action.',
+  step_started: 'Execution step started',
+  step_finished: 'Execution step finished',
+  waiting_conversation_session: 'Waiting for conversation session.',
+  none_value: 'none',
+  yes_value: 'yes',
+  no_value: 'no',
+  seconds_suffix: 's',
+  permission_timeout_denied: 'Confirmation was not received. Directive denied after timeout. Execution stopped.',
+  permission_denied_stopped: 'Directive denied. Execution stopped.',
+  operator_no_response_stopped: 'Operator response not received. Execution stopped.',
+  permission_timeout_pending: 'Time expired. Waiting for backend cancellation.',
+  state_system_prefix: '[SYSTEM] {state}',
+  wake_detected_template: 'Wake detected: {name} ({backend}, score={score})',
+  opencode_send_template: 'Sending: {prompt} | session={session} | kind={session_kind}',
+  session_snapshot_template: 'reason={reason} | conv={conversation_session} | ritual={ritual_session} | pending={pending_permission_request}',
+  reasoning_part_subtitle: 'Reasoning part {part_id}',
+};
+let dashboardI18n = { ...dashboardI18nDefaults };
+
+function rememberBackendPermissionDeadline(requestID, deadlineEpochMs) {
+  const id = coerceText(requestID);
+  const deadline = Number(deadlineEpochMs) || 0;
+  if (!id || deadline <= 0) return;
+  backendPermissionDeadlineRequestID = id;
+  backendPermissionDeadlineAt = deadline;
+}
+
+function clearBackendPermissionDeadline() {
+  backendPermissionDeadlineAt = 0;
+  backendPermissionDeadlineRequestID = '';
+}
+
+function backendDeadlineForRequest(requestID) {
+  const id = coerceText(requestID);
+  if (id && backendPermissionDeadlineRequestID && id !== backendPermissionDeadlineRequestID) {
+    return 0;
+  }
+  return backendPermissionDeadlineAt || 0;
+}
+
+// Dedup guard for text_input_echo events (text -> timestamp)
+const _recentTextInputs = new Map();
+const TEXT_INPUT_DEDUP_MS = 3000;
+
+const PERMISSION_TIMEOUT_MS = 30000;
+
+const opencodeState = {
+  sessionID: '',
+  connected: false,
+  transport: 'polling',
+  messagesByID: new Map(),
+  orderedMessageIDs: [],
+  partsByMessageID: new Map(),
+  pendingPermission: null,
+  pendingQuestion: null,
+  reasoningByPartID: new Map(),
+  activeReasoningPartID: '',
+  activeRunState: 'idle',
+  permissionDeadlineAt: 0,
+  lastSyncAt: 0,
+  syncError: '',
+  localEntries: [],
+};
+
+function _isRecentTextInput(text) {
+  const normalized = text.trim().toLowerCase();
+  if (!normalized) return false;
+  const now = Date.now();
+  // Clean old entries
+  for (const [key, ts] of _recentTextInputs) {
+    if (now - ts > TEXT_INPUT_DEDUP_MS) {
+      _recentTextInputs.delete(key);
+    }
+  }
+  return _recentTextInputs.has(normalized);
+}
+
+function _markTextInput(text) {
+  const normalized = text.trim().toLowerCase();
+  if (!normalized) return;
+  _recentTextInputs.set(normalized, Date.now());
+}
+
+let sessionState = {
+  conversation: '',
+  ritual: '',
+  pendingSession: '',
+  pendingRequest: '',
+  reason: '',
+  state: '',
+};
+
+function formatTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function coerceText(value) {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return '';
+}
+
+function humanLabel(value) {
+  const text = coerceText(value).trim();
+  if (!text) return '';
+  return text.replace(/[_-]+/g, ' ');
+}
+
+function truncateMiddle(text, limit = 140) {
+  if (typeof text !== 'string') return '';
+  if (text.length <= limit) return text;
+  const side = Math.max(10, Math.floor((limit - 3) / 2));
+  return `${text.slice(0, side)}...${text.slice(-side)}`;
+}
+
+function t(key, fallback = '') {
+  const value = dashboardI18n[key];
+  if (typeof value === 'string' && value.length) return value;
+  return fallback;
+}
+
+function tf(key, values = {}, fallback = '') {
+  const template = t(key, fallback);
+  return template.replace(/\{(\w+)\}/g, (_, token) => {
+    const value = values[token];
+    return value == null ? '' : String(value);
+  });
+}
+
+function applyDashboardI18n() {
+  document.documentElement.lang = dashboardConfig.language || 'en';
+  permissionModalSubtitle.textContent = t('permission_modal_subtitle', dashboardI18nDefaults.permission_modal_subtitle);
+  permissionToolLabel.textContent = t('permission_tool_label', dashboardI18nDefaults.permission_tool_label);
+  permissionRequestLabel.textContent = t('permission_request_label', dashboardI18nDefaults.permission_request_label);
+  permissionTimeRemainingLabel.textContent = t('permission_time_remaining_label', dashboardI18nDefaults.permission_time_remaining_label);
+  permissionVoiceHint.textContent = t('permission_voice_hint', dashboardI18nDefaults.permission_voice_hint);
+  reasoningModalSubtitle.textContent = t('reasoning_modal_subtitle', dashboardI18nDefaults.reasoning_modal_subtitle);
+  textInput.placeholder = t('text_input_placeholder', dashboardI18nDefaults.text_input_placeholder);
+}
+
+function getMessageTime(message) {
+  const created = message?.info?.time?.created;
+  if (typeof created === 'number') return created;
+  return Date.now();
+}
+
+function getMessageRole(message) {
+  return coerceText(message?.info?.role || 'assistant') || 'assistant';
+}
+
+function getMessageTitle(message) {
+  const role = getMessageRole(message);
+  if (role === 'user') return t('message_operator_label', dashboardI18nDefaults.message_operator_label);
+  if (role === 'assistant') return 'OpenCode';
+  return role;
+}
+
+function summarizeStep(part) {
+  const detail = [];
+  if (part.reason) detail.push(`reason=${part.reason}`);
+  if (part.tokens?.total != null) detail.push(`tokens=${part.tokens.total}`);
+  if (part.cost != null) detail.push(`cost=${part.cost}`);
+  return detail.join(' | ');
+}
+
+function summarizePatchPart(part) {
+  const files = Array.isArray(part.files) ? part.files.map(item => truncateMiddle(coerceText(item).split('/').pop(), 40)).join(', ') : '';
+  const hash = coerceText(part.hash);
+  const details = [];
+  if (files) details.push(files);
+  if (hash) details.push(`hash=${hash.slice(0, 12)}`);
+  return details.join(' | ') || 'Patch available';
+}
+
+function normalizeToolState(part) {
+  const state = part?.state && typeof part.state === 'object' ? part.state : {};
+  return {
+    status: coerceText(state.status || part.status || ''),
+    input: state.input ?? part.input ?? part.arguments ?? part.args ?? part.params ?? null,
+    output: state.output ?? part.output ?? part.result ?? part.content ?? null,
+    error: state.error ?? part.error ?? null,
+  };
+}
+
+function summarizeToolForModal(request) {
+  const directTool = coerceText(
+    request.permission
+    || request.metadata?.tool
+    || request.name
+    || request.action
+    || request.command
+    || request.type,
+  );
+  if (directTool) return directTool;
+
+  if (request.tool && typeof request.tool === 'object') {
+    const nestedTool = coerceText(
+      request.tool.name
+      || request.tool.type
+      || request.tool.tool
+      || request.tool.provider
+      || request.tool.server,
+    );
+    if (nestedTool) return nestedTool;
+  }
+
+  const hasShellShape = !!(
+    request.metadata?.command
+    || request.command
+    || (Array.isArray(request.patterns) && request.patterns.length)
+    || (Array.isArray(request.always) && request.always.length)
+  );
+  if (hasShellShape) return 'bash';
+
+  return 'unknown';
+}
+
+function summarizePermissionRequest(request) {
+  const summaryParts = [];
+  const tool = summarizeToolForModal(request);
+  if (tool) summaryParts.push(tf('permission_summary_tool', { value: tool }, dashboardI18nDefaults.permission_summary_tool));
+  const command = coerceText(
+    request.metadata?.command
+    || request.command
+    || request.action
+    || request.path
+    || request.reason
+    || (Array.isArray(request.patterns) ? request.patterns.join(' && ') : ''),
+  );
+  if (command) summaryParts.push(tf('permission_summary_action', { value: command }, dashboardI18nDefaults.permission_summary_action));
+  const description = coerceText(request.metadata?.description || request.description);
+  if (description) summaryParts.push(tf('permission_summary_description', { value: description }, dashboardI18nDefaults.permission_summary_description));
+  if (request.riskLevel) summaryParts.push(tf('permission_summary_risk', { value: request.riskLevel }, dashboardI18nDefaults.permission_summary_risk));
+  return summaryParts.join('\n') || t('permission_summary_fallback', dashboardI18nDefaults.permission_summary_fallback);
+}
+
+function announcePermissionNeeded(permission) {
+  // Backend now owns the permission TTS prompt. Frontend only records that the
+  // modal was shown to avoid duplicate playback.
+  if (!permission || !permission.id) return;
+  if (lastAnnouncedPermissionRequestID === permission.id) return;
+  lastAnnouncedPermissionRequestID = permission.id;
+}
+
+function buildPermissionRenderSignature(request) {
+  return [
+    summarizeToolForModal(request),
+    coerceText(request.metadata?.command || request.command || ''),
+    coerceText(request.metadata?.description || request.description || ''),
+    formatJson(request, 1200),
+  ].join('||');
+}
+
+function pushLocalOpencodeEntry(title, body, kind = 'info') {
+  opencodeState.localEntries.push({
+    id: `local-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+    title,
+    body,
+    time: Date.now(),
+    kind,
+  });
+  if (opencodeState.localEntries.length > 20) {
+    opencodeState.localEntries.splice(0, opencodeState.localEntries.length - 20);
+  }
+}
+
+function hasActivePendingPermission(requestID = '') {
+  if (!opencodeState.pendingPermission) return false;
+  if (!requestID) return true;
+  return opencodeState.pendingPermission.id === requestID;
+}
+
+function computeRuntimeStatus() {
+  if (opencodeState.syncError) return { key: 'error', label: 'Canalis vitiosus' };
+  if (opencodeState.pendingPermission) return { key: 'awaiting_permission', label: 'Exspecto licentiam' };
+  if (opencodeState.pendingQuestion) return { key: 'awaiting_question', label: 'Exspecto quaestionem' };
+
+  let hasRunningStep = false;
+  let hasRunningTool = false;
+  let hasReasoning = false;
+  let hasAssistantText = false;
+  for (const messageID of opencodeState.orderedMessageIDs) {
+    const message = opencodeState.messagesByID.get(messageID);
+    const parts = opencodeState.partsByMessageID.get(messageID) || [];
+    for (const part of parts) {
+      if (part.type === 'step-start') hasRunningStep = true;
+      if (part.type === 'step-finish') hasRunningStep = false;
+      if (part.type === 'tool') {
+        const state = normalizeToolState(part);
+        if (!state.status || !['completed', 'failed', 'error', 'cancelled', 'stopped'].includes(state.status)) {
+          hasRunningTool = true;
+        }
+      }
+      if (part.type === 'reasoning' && coerceText(part.text)) hasReasoning = true;
+      if (getMessageRole(message) === 'assistant' && part.type === 'text' && coerceText(part.text).trim()) hasAssistantText = true;
+    }
+  }
+
+  if (hasRunningStep) return { key: 'running_step', label: 'Gradum exsequor' };
+  if (hasRunningTool) return { key: 'running_tool', label: 'Instrumentum invoco' };
+  if (hasReasoning) return { key: 'thinking', label: 'Cogito' };
+  if (hasAssistantText) return { key: 'ready', label: 'Paratum' };
+  return { key: 'idle', label: 'Exspectatio' };
+}
+
+function createLine(terminal, timestamp, tagClass, tagText, text, textClass = 'text', extraClass = '') {
+  const line = document.createElement('div');
+  line.className = `log-line${extraClass ? ` ${extraClass}` : ''}`;
+  line.innerHTML = `<span class="timestamp">${timestamp}</span><span class="tag ${tagClass}">${tagText}</span><span class="${textClass}">${escapeHtml(text)}</span>`;
+  terminal.appendChild(line);
+  terminal.scrollTop = terminal.scrollHeight;
+  return line;
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\n/g, '<br>');
+}
+
+function addVocalLine(tagClass, tagText, text, textClass, extraClass = '') {
+  createLine(vocalTerm, formatTime(Date.now()), tagClass, tagText, text, textClass, extraClass);
+  vocalLines++;
+  vocalCount.textContent = vocalLines;
+}
+
+function addOpencodeLine(tagClass, tagText, text, textClass) {
+  createLine(opencodeTerm, formatTime(Date.now()), tagClass, tagText, text, textClass);
+  opencodeLines++;
+  opencodeCount.textContent = opencodeLines;
+}
+
+function shorten(text, limit = 300) {
+  if (typeof text !== 'string') return '';
+  return text.length > limit ? text.substring(0, limit) + '...' : text;
+}
+
+function formatJson(value, limit = 400) {
+  try {
+    return shorten(JSON.stringify(value, null, 2), limit);
+  } catch {
+    return shorten(String(value), limit);
+  }
+}
+
+async function loadDashboardConfig() {
+  const response = await fetch('/api/dashboard-config');
+  if (!response.ok) {
+    throw new Error(`dashboard-config ${response.status}`);
+  }
+  dashboardConfig = await response.json();
+  dashboardWsPort = dashboardConfig.ws_port || null;
+  dashboardI18n = { ...dashboardI18nDefaults, ...(dashboardConfig.dashboard || {}) };
+  applyDashboardI18n();
+}
+
+async function loadSessionSnapshot() {
+  const response = await fetch('/api/session-snapshot');
+  if (!response.ok) {
+    throw new Error(`session-snapshot ${response.status}`);
+  }
+  return response.json();
+}
+
+function getConversationSessionFromLocation() {
+  try {
+    const params = new URLSearchParams(location.search);
+    return coerceText(params.get('session'));
+  } catch {
+    return '';
+  }
+}
+
+function resolveBootstrapConversationSession(snapshot) {
+  const fromQuery = getConversationSessionFromLocation();
+  if (fromQuery) return fromQuery;
+  const fromSnapshot = coerceText(snapshot?.conversation_session);
+  if (fromSnapshot) return fromSnapshot;
+  return '';
+}
+
+function applySessionSnapshot(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object') return;
+  // Restore the backend-managed permission deadline so reloads continue the
+  // active countdown instead of restarting a local timer.
+  if (snapshot.pending_permission_request) {
+    rememberBackendPermissionDeadline(
+      snapshot.pending_permission_request,
+      snapshot.pending_permission_deadline_epoch_ms,
+    );
+    const restored = backendDeadlineForRequest(snapshot.pending_permission_request);
+    if (opencodeState.pendingPermission && restored > 0) {
+      opencodeState.pendingPermission.deadlineAt = restored;
+      opencodeState.permissionDeadlineAt = restored;
+    }
+  } else {
+    clearBackendPermissionDeadline();
+  }
+  const resolvedConversation = coerceText(snapshot.conversation_session) || sessionState.conversation;
+  sessionState = {
+    conversation: resolvedConversation,
+    ritual: snapshot.ritual_session || sessionState.ritual || '',
+    pendingSession: snapshot.pending_permission_session || '',
+    pendingRequest: snapshot.pending_permission_request || '',
+    reason: snapshot.reason || '',
+    state: snapshot.state || sessionState.state,
+  };
+  updateStateRune(sessionState.state);
+  renderSessionStatus();
+  if (resolvedConversation) {
+    bindConversationSession(resolvedConversation);
+  }
+}
+
+function buildOpenCodeURL(path, includeDirectory = false) {
+  const url = new URL(path, `${dashboardConfig.opencode_url}/`);
+  if (includeDirectory && dashboardConfig.root_dir) {
+    url.searchParams.set('directory', dashboardConfig.root_dir);
+  }
+  return url.toString();
+}
+
+async function fetchOpenCodeJSON(path, options = {}, includeDirectory = false) {
+  const response = await fetch(buildOpenCodeURL(path, includeDirectory), options);
+  const contentType = response.headers.get('content-type') || '';
+  const bodyText = await response.text();
+  if (!response.ok) {
+    const error = new Error(bodyText || `${response.status}`);
+    error.status = response.status;
+    throw error;
+  }
+  if (!bodyText) return null;
+  if (contentType.includes('application/json')) return JSON.parse(bodyText);
+  if (bodyText === 'true') return true;
+  if (bodyText === 'false') return false;
+  return bodyText;
+}
+
+async function postDashboardTts(text) {
+  const response = await fetch('/api/dashboard-tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  if (!response.ok) {
+    throw new Error(`dashboard tts ${response.status}`);
+  }
+}
+
+function normalizeListBody(body) {
+  if (Array.isArray(body)) return body;
+  if (body && typeof body === 'object' && Array.isArray(body.data)) return body.data;
+  return [];
+}
+
+function looksLikePermissionRequest(item) {
+  if (!item || typeof item !== 'object') return false;
+  return !!(coerceText(item.id) && (coerceText(item.permission) || coerceText(item.sessionID) || item.tool));
+}
+
+function pickPermissionForSession(items, sessionID) {
+  const normalizedSessionID = coerceText(sessionID);
+  const matching = items.find(item => coerceText(item?.sessionID) === normalizedSessionID && looksLikePermissionRequest(item));
+  if (matching) return matching;
+  return items.find(item => looksLikePermissionRequest(item)) || null;
+}
+
+function resetOpencodeState(sessionID) {
+  opencodeState.sessionID = sessionID || '';
+  opencodeState.messagesByID.clear();
+  opencodeState.orderedMessageIDs = [];
+  opencodeState.partsByMessageID.clear();
+  opencodeState.pendingPermission = null;
+  opencodeState.pendingQuestion = null;
+  opencodeState.reasoningByPartID.clear();
+  opencodeState.activeReasoningPartID = '';
+  opencodeState.activeRunState = 'idle';
+  opencodeState.permissionDeadlineAt = 0;
+  opencodeState.lastSyncAt = 0;
+  opencodeState.syncError = '';
+  opencodeState.localEntries = [];
+  activePermissionState = null;
+  stopPermissionCountdown();
+}
+
+function mergePart(previous, incoming) {
+  const merged = { ...(previous || {}), ...(incoming || {}) };
+  if (coerceText(previous?.text) && coerceText(incoming?.text)) {
+    merged.text = incoming.text.length >= previous.text.length ? incoming.text : previous.text;
+  }
+  if (previous?.state || incoming?.state) {
+    merged.state = { ...(previous?.state || {}), ...(incoming?.state || {}) };
+  }
+  return merged;
+}
+
+function ingestMessages(messages) {
+  for (const message of messages) {
+    const messageID = coerceText(message?.info?.id);
+    if (!messageID) continue;
+    const existing = opencodeState.messagesByID.get(messageID) || {};
+    opencodeState.messagesByID.set(messageID, { ...existing, ...message });
+    if (!opencodeState.orderedMessageIDs.includes(messageID)) {
+      opencodeState.orderedMessageIDs.push(messageID);
+    }
+
+    const previousParts = opencodeState.partsByMessageID.get(messageID) || [];
+    const mergedByID = new Map(previousParts.map(part => [part.id || `${part.type}-${Math.random()}`, part]));
+    for (const part of Array.isArray(message.parts) ? message.parts : []) {
+      const partID = coerceText(part.id) || `${messageID}-${part.type}-${mergedByID.size}`;
+      const previousPart = mergedByID.get(partID);
+      const nextPart = mergePart(previousPart, part);
+      mergedByID.set(partID, nextPart);
+      if (nextPart.type === 'reasoning' && coerceText(nextPart.text)) {
+        opencodeState.reasoningByPartID.set(partID, nextPart.text);
+      }
+    }
+    opencodeState.partsByMessageID.set(messageID, Array.from(mergedByID.values()));
+  }
+
+  opencodeState.orderedMessageIDs.sort((left, right) => {
+    return getMessageTime(opencodeState.messagesByID.get(left)) - getMessageTime(opencodeState.messagesByID.get(right));
+  });
+}
+
+function setPendingPermission(permission) {
+  if (!permission) {
+    // Transient empty polling responses must not clear the backend deadline.
+    opencodeState.pendingPermission = null;
+    opencodeState.permissionDeadlineAt = 0;
+    activePermissionState = null;
+    stopPermissionCountdown();
+    return;
+  }
+
+  const requestID = coerceText(permission.id);
+  const requestSessionID = coerceText(permission.sessionID || permission.sessionId || opencodeState.sessionID);
+  const existing = opencodeState.pendingPermission;
+  // Backend is the source of truth for timeout cancellation. Use its deadline
+  // when available so reloads preserve the active countdown.
+  if (Number(permission.deadlineEpochMs) > 0) {
+    rememberBackendPermissionDeadline(requestID, permission.deadlineEpochMs);
+  }
+  const backendDeadline = backendDeadlineForRequest(requestID);
+  let deadlineAt;
+  if (backendDeadline > 0) {
+    deadlineAt = backendDeadline;
+  } else if (existing && existing.id === requestID && existing.deadlineAt) {
+    deadlineAt = existing.deadlineAt;
+  } else {
+    deadlineAt = Date.now() + PERMISSION_TIMEOUT_MS;
+  }
+  opencodeState.pendingPermission = {
+    id: requestID,
+    sessionID: requestSessionID,
+    request: permission,
+    deadlineAt,
+    replying: false,
+    timedOut: false,
+  };
+  opencodeState.permissionDeadlineAt = deadlineAt;
+  activePermissionState = {
+    request_id: requestID,
+    session: requestSessionID,
+    request: permission,
+    status: 'pending',
+    reply: '',
+  };
+  startPermissionCountdown();
+}
+
+function setPendingQuestion(question) {
+  opencodeState.pendingQuestion = question || null;
+}
+
+function createEntryShell(message, extraClass = '') {
+  const entry = document.createElement('div');
+  entry.className = `opencode-entry ${getMessageRole(message)}${extraClass ? ` ${extraClass}` : ''}`;
+
+  const head = document.createElement('div');
+  head.className = 'opencode-entry-head';
+
+  const title = document.createElement('div');
+  title.className = 'opencode-entry-title';
+  title.textContent = getMessageTitle(message);
+  head.appendChild(title);
+
+  const time = document.createElement('div');
+  time.className = 'opencode-entry-time';
+  time.textContent = formatTime(getMessageTime(message));
+  head.appendChild(time);
+
+  entry.appendChild(head);
+  return entry;
+}
+
+function appendBodyBlock(entry, text) {
+  if (!coerceText(text)) return;
+  const block = document.createElement('div');
+  block.className = 'opencode-entry-body';
+  block.textContent = text;
+  entry.appendChild(block);
+}
+
+function appendMetaBlock(entry, text) {
+  if (!coerceText(text)) return;
+  const meta = document.createElement('div');
+  meta.className = 'opencode-entry-meta';
+  meta.textContent = text;
+  entry.appendChild(meta);
+}
+
+function isTerminalNearBottom(terminal) {
+  const threshold = 32;
+  return terminal.scrollHeight - terminal.scrollTop - terminal.clientHeight <= threshold;
+}
+
+function buildTimelineRenderKey() {
+  const messageKey = opencodeState.orderedMessageIDs.map(messageID => {
+    const message = opencodeState.messagesByID.get(messageID) || {};
+    const info = message.info || {};
+    const parts = opencodeState.partsByMessageID.get(messageID) || [];
+    const partsKey = parts.map(part => {
+      const stateStatus = coerceText(part?.state?.status || part?.status || '');
+      const textLength = coerceText(part?.text).length;
+      return [coerceText(part.id), coerceText(part.type), textLength, stateStatus].join(':');
+    }).join('|');
+    return [
+      messageID,
+      coerceText(info.role),
+      coerceText(info.finish),
+      info.error ? 'error' : '',
+      partsKey,
+    ].join('~');
+  }).join('||');
+  const localKey = opencodeState.localEntries.map(entry => [entry.id, entry.kind, entry.body].join(':')).join('||');
+  return `${messageKey}##${localKey}`;
+}
+
+function createReasoningButton(partID) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'metal-button';
+  button.textContent = 'REVELA RATIOCINATIONEM';
+  button.addEventListener('click', () => openReasoningModal(partID));
+  return button;
+}
+
+function renderMessagePart(entry, part, message) {
+  const partType = coerceText(part.type);
+  if (partType === 'text') {
+    appendBodyBlock(entry, part.text || '');
+    return;
+  }
+
+  if (partType === 'step-start') {
+    appendMetaBlock(entry, t('step_started', dashboardI18nDefaults.step_started));
+    return;
+  }
+
+  if (partType === 'step-finish') {
+    appendMetaBlock(entry, summarizeStep(part) || t('step_finished', dashboardI18nDefaults.step_finished));
+    return;
+  }
+
+  if (partType === 'patch') {
+    appendMetaBlock(entry, summarizePatchPart(part));
+    return;
+  }
+
+  if (partType === 'tool') {
+    const toolState = normalizeToolState(part);
+    const toolName = coerceText(part.tool || part.name || part.server || part.provider || 'tool');
+    appendBodyBlock(entry, `${toolName}${toolState.status ? ` · ${toolState.status}` : ''}`);
+    const toolDetails = [];
+    if (toolState.input != null) toolDetails.push(`input\n${formatJson(toolState.input, 1200)}`);
+    if (toolState.output != null) toolDetails.push(`output\n${formatJson(toolState.output, 1200)}`);
+    if (toolState.error != null) toolDetails.push(`error\n${formatJson(toolState.error, 1200)}`);
+    appendMetaBlock(entry, toolDetails.join('\n\n'));
+    return;
+  }
+
+  if (partType === 'reasoning') {
+    const partID = coerceText(part.id);
+    const row = document.createElement('div');
+    row.className = 'opencode-inline-row';
+    const body = document.createElement('div');
+    body.className = 'opencode-entry-body';
+    body.textContent = 'Cogito';
+    row.appendChild(body);
+    row.appendChild(createReasoningButton(partID));
+    entry.appendChild(row);
+    return;
+  }
+
+  if (message?.info?.error && partType === 'unknown') {
+    appendMetaBlock(entry, formatJson(message.info.error, 1200));
+    return;
+  }
+
+  appendMetaBlock(entry, `${partType || 'part'}\n${formatJson(part, 1200)}`);
+}
+
+function messageHasError(message, parts) {
+  if (message?.info?.error) return true;
+  for (const part of parts || []) {
+    if (part?.error) return true;
+    if (coerceText(part?.type).toLowerCase().includes('error')) return true;
+    if (part?.type === 'tool') {
+      const toolState = normalizeToolState(part);
+      if (toolState.error != null) return true;
+      if (['error', 'failed', 'rejected', 'denied'].includes(coerceText(toolState.status).toLowerCase())) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function renderOpencodeTimeline() {
+  const wasNearBottom = isTerminalNearBottom(opencodeTerm);
+  const timelineKey = buildTimelineRenderKey();
+  const hasUpdates = timelineKey !== lastTimelineRenderKey;
+  opencodeTerm.innerHTML = '';
+  if (!opencodeState.sessionID) {
+    const empty = document.createElement('div');
+    empty.className = 'opencode-empty';
+    empty.textContent = t('waiting_conversation_session', dashboardI18nDefaults.waiting_conversation_session);
+    opencodeTerm.appendChild(empty);
+    opencodeCount.textContent = '0';
+    lastTimelineRenderKey = timelineKey;
+    return;
+  }
+
+  if (!opencodeState.orderedMessageIDs.length) {
+    const empty = document.createElement('div');
+    empty.className = 'opencode-empty';
+    empty.textContent = 'Historia vacua est.';
+    opencodeTerm.appendChild(empty);
+    opencodeCount.textContent = '0';
+    lastTimelineRenderKey = timelineKey;
+    return;
+  }
+
+  let rendered = 0;
+  for (const messageID of opencodeState.orderedMessageIDs) {
+    const message = opencodeState.messagesByID.get(messageID);
+    if (!message) continue;
+    const parts = opencodeState.partsByMessageID.get(messageID) || [];
+    const extraClass = messageHasError(message, parts) ? 'error' : '';
+    const entry = createEntryShell(message, extraClass);
+    if (!parts.length && message?.info?.error) {
+      appendMetaBlock(entry, formatJson(message.info.error, 1200));
+    }
+    for (const part of parts) {
+      renderMessagePart(entry, part, message);
+    }
+    const info = message.info || {};
+    const meta = [];
+    if (info.modelID) meta.push(info.modelID);
+    if (info.providerID) meta.push(info.providerID);
+    if (info.finish) meta.push(`finish=${info.finish}`);
+    appendMetaBlock(entry, meta.join(' | '));
+    opencodeTerm.appendChild(entry);
+    rendered += 1;
+  }
+  for (const localEntry of opencodeState.localEntries) {
+    const entry = document.createElement('div');
+    entry.className = `opencode-entry${localEntry.kind === 'error' ? ' error' : ''}`;
+    const head = document.createElement('div');
+    head.className = 'opencode-entry-head';
+    const title = document.createElement('div');
+    title.className = 'opencode-entry-title';
+    title.textContent = localEntry.title;
+    const time = document.createElement('div');
+    time.className = 'opencode-entry-time';
+    time.textContent = formatTime(localEntry.time);
+    head.appendChild(title);
+    head.appendChild(time);
+    entry.appendChild(head);
+    appendBodyBlock(entry, localEntry.body);
+    opencodeTerm.appendChild(entry);
+    rendered += 1;
+  }
+  opencodeCount.textContent = String(rendered);
+  if (hasUpdates && wasNearBottom) {
+    opencodeTerm.scrollTop = opencodeTerm.scrollHeight;
+  }
+  lastTimelineRenderKey = timelineKey;
+}
+
+function updateRuntimeCards() {
+  const runtime = computeRuntimeStatus();
+  const sessionLines = [
+    `<strong>conversation</strong>: ${escapeHtml(opencodeState.sessionID || t('none_value', dashboardI18nDefaults.none_value))}`,
+    `<strong>transport</strong>: ${escapeHtml(opencodeState.transport)}`,
+    `<strong>last sync</strong>: ${escapeHtml(opencodeState.lastSyncAt ? formatTime(opencodeState.lastSyncAt) : t('none_value', dashboardI18nDefaults.none_value))}`,
+    `<strong>pending permission</strong>: ${escapeHtml(opencodeState.pendingPermission?.id || t('none_value', dashboardI18nDefaults.none_value))}`,
+  ];
+  sessionStatusCard.querySelector('.body').innerHTML = sessionLines.join('<br>');
+
+  const runtimeLines = [
+    `<strong>bridge state</strong>: ${escapeHtml(sessionState.state || 'unknown')}`,
+    `<strong>OpenCode state</strong>: ${escapeHtml(runtime.label)}`,
+    `<strong>pending question</strong>: ${escapeHtml(opencodeState.pendingQuestion ? t('yes_value', dashboardI18nDefaults.yes_value) : t('no_value', dashboardI18nDefaults.no_value))}`,
+    `<strong>channel</strong>: ${escapeHtml(opencodeState.syncError || 'coniunctus')}`,
+  ];
+  runtimeStatusCard.querySelector('.body').innerHTML = `${runtimeLines.join('<br>')}<span class="runtime-chip">${escapeHtml(runtime.label)}</span>`;
+}
+
+function renderActivePermission() {
+  const permission = opencodeState.pendingPermission;
+  if (!permission) {
+    activePermission.className = 'active-permission';
+    activePermission.innerHTML = '';
+    permissionModal.classList.remove('visible');
+    document.body.classList.remove('alert-permission');
+    header.classList.remove('alert');
+    lastRenderedPermissionRequestID = '';
+    lastRenderedPermissionSignature = '';
+    lastAnnouncedPermissionRequestID = '';
+    return;
+  }
+
+  const request = permission.request || {};
+  const summary = summarizeToolForModal(request);
+  const requestSignature = buildPermissionRenderSignature(request);
+  activePermission.className = 'active-permission visible';
+  activePermission.innerHTML = [
+    `<div class="title">Mandatum Exspectat</div>`,
+    `<div class="meta">${escapeHtml(summary)} | id=${escapeHtml(permission.id)}</div>`,
+    `<div class="detail">${escapeHtml(summarizePermissionRequest(request))}</div>`,
+  ].join('');
+
+  document.body.classList.add('alert-permission');
+  header.classList.add('alert');
+  permissionModal.classList.add('visible');
+  // Permission TTS is initiated by the backend. Frontend only reflects the
+  // visible state of the modal.
+  announcePermissionNeeded(permission);
+  if (lastRenderedPermissionRequestID !== permission.id || lastRenderedPermissionSignature !== requestSignature) {
+    permissionModalSubtitle.textContent = t('permission_modal_subtitle', dashboardI18nDefaults.permission_modal_subtitle);
+    permissionToolValue.textContent = summary;
+    permissionRequestValue.textContent = permission.id || '-';
+    permissionSummaryValue.textContent = summarizePermissionRequest(request);
+    permissionDetailsValue.textContent = formatJson(request, 3200);
+    lastRenderedPermissionRequestID = permission.id;
+    lastRenderedPermissionSignature = requestSignature;
+  }
+  permissionAllowBtn.disabled = !!permission.replying;
+  permissionDenyBtn.disabled = !!permission.replying;
+  permissionAbortBtn.disabled = !!permission.replying;
+  updatePermissionCountdown();
+}
+
+function updatePermissionCountdown() {
+  const permission = opencodeState.pendingPermission;
+  if (!permission) return;
+  const remainingMs = Math.max(0, permission.deadlineAt - Date.now());
+  const remainingSeconds = Math.ceil(remainingMs / 1000);
+  permissionCountdownValue.textContent = `${remainingSeconds} ${t('seconds_suffix', dashboardI18nDefaults.seconds_suffix)}`;
+  const ratio = Math.max(0, Math.min(1, remainingMs / PERMISSION_TIMEOUT_MS));
+  permissionCountdownFill.style.transform = `scaleX(${ratio})`;
+  permissionCountdownCard.classList.toggle('countdown-critical', remainingSeconds <= 10);
+}
+
+function stopPermissionCountdown() {
+  if (!permissionCountdownTimer) return;
+  clearInterval(permissionCountdownTimer);
+  permissionCountdownTimer = null;
+}
+
+function startPermissionCountdown() {
+  stopPermissionCountdown();
+  updatePermissionCountdown();
+  permissionCountdownTimer = setInterval(() => {
+    const permission = opencodeState.pendingPermission;
+    if (!permission) {
+      stopPermissionCountdown();
+      return;
+    }
+    updatePermissionCountdown();
+    if (Date.now() >= permission.deadlineAt && !permission.replying) {
+      handlePermissionTimeout();
+    }
+  }, 250);
+}
+
+function openReasoningModal(partID) {
+  const text = opencodeState.reasoningByPartID.get(partID) || '';
+  if (!text) return;
+  activeReasoningPartID = partID;
+  opencodeState.activeReasoningPartID = partID;
+  reasoningModalSubtitle.textContent = tf('reasoning_part_subtitle', { part_id: partID }, dashboardI18nDefaults.reasoning_part_subtitle);
+  reasoningModalBody.textContent = text;
+  reasoningModal.classList.add('visible');
+}
+
+function closeReasoningModal() {
+  activeReasoningPartID = '';
+  opencodeState.activeReasoningPartID = '';
+  reasoningModal.classList.remove('visible');
+}
+
+async function replyPermissionFromUI(allow, source = 'ui') {
+  const permission = opencodeState.pendingPermission;
+  if (!permission || permission.replying) return;
+  permission.replying = true;
+  renderActivePermission();
+  try {
+    await fetchOpenCodeJSON(
+      `permission/${permission.id}/reply`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reply: allow ? 'once' : 'reject' }),
+      },
+      true,
+    );
+  } catch (error) {
+    if (![400, 404, 409, 410].includes(error.status || 0)) {
+      permission.replying = false;
+      renderActivePermission();
+      throw error;
+    }
+  }
+  if (!allow) {
+    const denyText = source === 'timeout'
+      ? t('permission_timeout_denied', dashboardI18nDefaults.permission_timeout_denied)
+      : t('permission_denied_stopped', dashboardI18nDefaults.permission_denied_stopped);
+    pushLocalOpencodeEntry('DENEGATUM', denyText, 'error');
+  }
+  await syncOpenCodeState(true);
+  if (source === 'timeout' && hasActivePendingPermission(permission.id)) {
+    await abortCurrentRun('timeout');
+  }
+}
+
+async function abortCurrentRun(reason = 'ui') {
+  if (!opencodeState.sessionID) return;
+  try {
+    await fetchOpenCodeJSON(`session/${opencodeState.sessionID}/abort`, { method: 'POST' }, false);
+  } catch (error) {
+    if (![400, 404, 409, 410].includes(error.status || 0)) {
+      throw error;
+    }
+  }
+  if (reason === 'timeout') {
+    permissionModalSubtitle.textContent = t('operator_no_response_stopped', dashboardI18nDefaults.operator_no_response_stopped);
+  }
+  await syncOpenCodeState(true);
+}
+
+function handlePermissionTimeout() {
+  // Backend owns timeout cancellation and the resulting speech. Frontend only
+  // marks the modal as expired and waits for the terminal status event.
+  const permission = opencodeState.pendingPermission;
+  if (!permission || permission.timedOut) return;
+  permission.timedOut = true;
+  permissionModalSubtitle.textContent = t('permission_timeout_pending', dashboardI18nDefaults.permission_timeout_pending);
+}
+
+async function syncOpenCodeState(force = false) {
+  if (!opencodeState.sessionID || !dashboardConfig.opencode_url) return;
+  if (opencodeSyncInFlight && !force) return;
+  opencodeSyncInFlight = true;
+  try {
+    const [messages, sessionPermissionBody, globalPermissionBody, questionBody] = await Promise.all([
+      fetchOpenCodeJSON(`session/${opencodeState.sessionID}/message`, {}, true),
+      fetchOpenCodeJSON(`api/session/${opencodeState.sessionID}/permission`),
+      fetchOpenCodeJSON('permission', {}, true),
+      fetchOpenCodeJSON(`api/session/${opencodeState.sessionID}/question`),
+    ]);
+    opencodeState.connected = true;
+    opencodeState.syncError = '';
+    ingestMessages(normalizeListBody(messages));
+    const sessionPermissions = normalizeListBody(sessionPermissionBody);
+    const globalPermissions = normalizeListBody(globalPermissionBody);
+    const questions = normalizeListBody(questionBody);
+    const permission = pickPermissionForSession(sessionPermissions, opencodeState.sessionID)
+      || pickPermissionForSession(globalPermissions, opencodeState.sessionID);
+    setPendingPermission(permission);
+    setPendingQuestion(questions[0] || null);
+    opencodeState.lastSyncAt = Date.now();
+  } catch (error) {
+    opencodeState.connected = false;
+    opencodeState.syncError = error.message || String(error);
+  } finally {
+    opencodeSyncInFlight = false;
+    renderActivePermission();
+    renderOpencodeTimeline();
+    updateRuntimeCards();
+  }
+}
+
+function scheduleOpenCodePolling() {
+  if (opencodePollTimer) clearInterval(opencodePollTimer);
+  if (!opencodeState.sessionID) return;
+  opencodePollTimer = setInterval(() => {
+    syncOpenCodeState();
+  }, 1500);
+}
+
+function bindConversationSession(sessionID) {
+  if (!sessionID) {
+    resetOpencodeState('');
+    renderActivePermission();
+    renderOpencodeTimeline();
+    updateRuntimeCards();
+    if (opencodePollTimer) {
+      clearInterval(opencodePollTimer);
+      opencodePollTimer = null;
+    }
+    return;
+  }
+  if (opencodeState.sessionID === sessionID) {
+    syncOpenCodeState(true);
+    return;
+  }
+  resetOpencodeState(sessionID);
+  renderOpencodeTimeline();
+  updateRuntimeCards();
+  syncOpenCodeState(true);
+  scheduleOpenCodePolling();
+}
+
+function updateStateRune(state) {
+  const normalized = String(state || '').toLowerCase();
+  let rune = '✠';
+  if (normalized.includes('idle')) rune = '◌';
+  else if (normalized.includes('wake')) rune = '◈';
+  else if (normalized.includes('ritual')) rune = '✟';
+  else if (normalized.includes('waiting_agent') || normalized.includes('speaking_response')) rune = '⚙';
+  else if (normalized.includes('permission') || normalized.includes('control')) rune = '☩';
+  else if (normalized.includes('error')) rune = '⛧';
+  stateRune.textContent = rune;
+}
+
+function renderSessionStatus() {
+  const lines = [
+    `<strong>conversation</strong>: ${escapeHtml(sessionState.conversation || t('none_value', dashboardI18nDefaults.none_value))}`,
+    `<strong>ritual</strong>: ${escapeHtml(sessionState.ritual || t('none_value', dashboardI18nDefaults.none_value))}`,
+    `<strong>pending session</strong>: ${escapeHtml(sessionState.pendingSession || t('none_value', dashboardI18nDefaults.none_value))}`,
+    `<strong>pending request</strong>: ${escapeHtml(sessionState.pendingRequest || t('none_value', dashboardI18nDefaults.none_value))}`,
+  ];
+  sessionStatusCard.querySelector('.body').innerHTML = lines.join('<br>');
+
+  const runtimeLines = [
+    `<strong>bridge state</strong>: ${escapeHtml(sessionState.state || 'unknown')}`,
+    `<strong>last reason</strong>: ${escapeHtml(sessionState.reason || t('none_value', dashboardI18nDefaults.none_value))}`,
+  ];
+  runtimeStatusCard.querySelector('.body').innerHTML = runtimeLines.join('<br>');
+  updateRuntimeCards();
+}
+
+function updateState(text) {
+  stateBar.textContent = text;
+  addVocalLine('tag-state', 'STATUS', text, 'text-amber');
+}
+
+// ── WebSocket ──
+
+function connect() {
+  const fallbackPort = Number(location.port || '80') + 1;
+  const wsPort = Number(dashboardWsPort) || fallbackPort;
+  const wsHost = location.hostname + ':' + String(wsPort);
+  ws = new WebSocket('ws://' + wsHost);
+
+  connLabel.textContent = 'NEXUS IUNGITUR...';
+  connLabel.className = 'connecting';
+
+  ws.onopen = function() {
+    statusDot.className = 'status-dot connected';
+    connLabel.textContent = 'NEXUS ACTIVUS';
+    connLabel.className = '';
+    stateBar.style.visibility = 'hidden';
+    addOpencodeLine('tag-info', 'NEXUS', 'Canalis WebSocket constitutus', 'text-cyan');
+    console.log('WebSocket connected to', ws.url);
+    if (!dashboardBootstrapped) {
+      dashboardBootstrapped = true;
+    }
+    if (sessionState.conversation) {
+      bindConversationSession(sessionState.conversation);
+    }
+  };
+
+  ws.onclose = function(event) {
+    console.log('WebSocket closed:', event.code, event.reason);
+    statusDot.className = 'status-dot error';
+    connLabel.textContent = 'NEXUS FRACTUS';
+    addOpencodeLine('tag-error', 'NEXUS', `Codex: ${event.code}`, 'text-red');
+    scheduleReconnect();
+  };
+
+  ws.onerror = function(err) {
+    console.log('WebSocket error:', err);
+    statusDot.className = 'status-dot error';
+    connLabel.textContent = 'ERROR NEXUS';
+  };
+
+  ws.onmessage = function(event) {
+    console.log('Received:', event.data.substring(0, 100));
+    try {
+      const msg = JSON.parse(event.data);
+      handleEvent(msg);
+    } catch (e) {
+      console.log('Parse error:', e, event.data);
+      addOpencodeLine('tag-error', 'JSON', 'Error parsandi: ' + event.data.substring(0, 100), 'text-red');
+    }
+  };
+}
+
+function scheduleReconnect() {
+  if (reconnectTimer) return;
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    addOpencodeLine('tag-info', 'NEXUS', 'Reconiunctio post 3s...', 'text-cyan');
+    connect();
+  }, 3000);
+}
+
+// ── Text input ──
+
+const textInput = document.getElementById('textInput');
+const sendBtn = document.getElementById('sendBtn');
+
+function sendTextCommand() {
+  const text = textInput.value.trim();
+  if (!text || !ws || ws.readyState !== WebSocket.OPEN) return;
+  if (!_isRecentTextInput(text)) {
+    _markTextInput(text);
+    addVocalLine('tag-stt', 'CASTIGATORIS', `Promptum: ${text}`, 'text-cyan');
+  }
+  ws.send(JSON.stringify({ type: 'text_command', data: { text } }));
+  textInput.value = '';
+}
+
+textInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    sendTextCommand();
+  }
+});
+
+// ── Event handlers ──
+
+function handleEvent(msg) {
+  const type = msg.type;
+  const data = msg.data || {};
+
+  switch (type) {
+    case 'state_change':
+      if (String(data.state || '').trim().toLowerCase() !== 'idle') {
+        updateState(tf('state_system_prefix', { state: data.state }, dashboardI18nDefaults.state_system_prefix));
+      }
+      sessionState.state = data.state || sessionState.state;
+      updateStateRune(data.state || sessionState.state);
+      renderSessionStatus();
+      break;
+
+    case 'wake_detected':
+      updateState(tf('wake_detected_template', {
+        name: data.name,
+        backend: data.backend,
+        score: data.score.toFixed(3),
+      }, dashboardI18nDefaults.wake_detected_template));
+      addVocalLine('tag-vocal', 'EVIGIL', `${data.name} | ${data.backend} | score=${data.score.toFixed(3)}`, 'text-amber');
+      break;
+
+    case 'ritual_prompt':
+      addVocalLine('tag-ritual', 'RITUS', `Promptum: ${data.prompt}`, 'text-amber');
+      break;
+
+    case 'ritual_result':
+      const rv = data.valid ? 'RECEPTUS' : 'REIECTUS';
+      const rClass = data.valid ? 'text-cyan' : 'text-red';
+      addVocalLine('tag-ritual', 'RITUS', `Responsum: ${data.reply} → ${rv}`, rClass);
+      break;
+
+    case 'request_transcribed':
+      addVocalLine('tag-stt', 'AUDIT', `Promptum: ${data.text}`, 'text-cyan');
+      break;
+
+    case 'request_classified':
+      const kind = data.kind;
+      const kindLabel = kind === 'search' ? 'QUAESITIO' : kind === 'analysis' ? 'ANALYSIS' : 'ACTIO';
+      addVocalLine('tag-info', 'CLASSIS', `${kindLabel}: ${data.text}`, kind === 'action' ? 'text-amber' : 'text-cyan');
+      break;
+
+    case 'opencode_send':
+      addOpencodeLine(
+        'tag-opencode',
+        'MANDATUM',
+        tf('opencode_send_template', {
+          prompt: data.prompt.substring(0, 200),
+          session: data.session || 'n/a',
+          session_kind: data.session_kind || 'n/a',
+        }, dashboardI18nDefaults.opencode_send_template),
+        'text-cyan'
+      );
+      break;
+
+    case 'opencode_part': {
+      syncOpenCodeState();
+      break;
+    }
+
+    case 'opencode_done': {
+      syncOpenCodeState(true);
+      break;
+    }
+
+    case 'session_snapshot': {
+      applySessionSnapshot(data);
+      addOpencodeLine(
+        'tag-info',
+        'SESSIONES',
+        tf('session_snapshot_template', {
+          reason: data.reason || 'unknown',
+          conversation_session: data.conversation_session || t('none_value', dashboardI18nDefaults.none_value),
+          ritual_session: data.ritual_session || t('none_value', dashboardI18nDefaults.none_value),
+          pending_permission_request: data.pending_permission_request || t('none_value', dashboardI18nDefaults.none_value),
+        }, dashboardI18nDefaults.session_snapshot_template),
+        'text-dim'
+      );
+      break;
+    }
+
+    case 'permission_request': {
+      const request = data.request || {};
+      setPendingPermission({
+        ...request,
+        id: data.request_id,
+        sessionID: data.session || opencodeState.sessionID,
+        deadlineEpochMs: data.deadline_epoch_ms || 0,
+      });
+      renderActivePermission();
+      updateRuntimeCards();
+      break;
+    }
+
+    case 'permission_status': {
+      const status = data.status || 'unknown';
+      if (['allowed', 'denied', 'aborted', 'resolved_elsewhere', 'timeout'].includes(status)) {
+        // Terminal status closes the modal and clears the backend deadline.
+        clearBackendPermissionDeadline();
+        if (hasActivePendingPermission(data.request_id)) {
+          setPendingPermission(null);
+        }
+      }
+      syncOpenCodeState(true);
+      break;
+    }
+
+    case 'tts_start':
+      addVocalLine('tag-tts', 'VOX', data.text || '', 'text', 'tts-block');
+      break;
+
+    case 'tts_interrupted':
+      addVocalLine('tag-control', 'QUIES', data.reason || 'Vox interrupta', 'text-amber');
+      break;
+
+    case 'tts_done':
+      // addVocalLine('tag-tts', 'TTS', 'Speech finished', 'text-dim');
+      break;
+
+    case 'error':
+      addVocalLine('tag-error', 'ERROR', data.message, 'text-red');
+      opencodeState.syncError = data.message || opencodeState.syncError;
+      updateRuntimeCards();
+      break;
+
+    case 'info_ack':
+      addVocalLine('tag-info', data.kind.toUpperCase(), data.message, 'text-cyan');
+      break;
+
+    case 'text_input_echo': {
+      const echoText = data.text || '';
+      if (!_isRecentTextInput(echoText)) {
+        _markTextInput(echoText);
+        addVocalLine('tag-stt', 'CASTIGATORIS', `Promptum: ${echoText}`, 'text-cyan');
+      }
+      break;
+    }
+
+    default:
+      if (type === 'question.asked' || type === 'question_replied') {
+        syncOpenCodeState(true);
+      }
+  }
+}
+
+permissionAllowBtn.addEventListener('click', async () => {
+  try {
+    await replyPermissionFromUI(true, 'ui');
+  } catch (error) {
+    console.error('allow failed', error);
+    opencodeState.syncError = error.message || String(error);
+    updateRuntimeCards();
+  }
+});
+
+permissionDenyBtn.addEventListener('click', async () => {
+  try {
+    await replyPermissionFromUI(false, 'ui');
+  } catch (error) {
+    console.error('deny failed', error);
+    opencodeState.syncError = error.message || String(error);
+    updateRuntimeCards();
+  }
+});
+
+permissionAbortBtn.addEventListener('click', async () => {
+  try {
+    await abortCurrentRun('ui');
+  } catch (error) {
+    console.error('abort failed', error);
+    opencodeState.syncError = error.message || String(error);
+    updateRuntimeCards();
+  }
+});
+
+reasoningCloseBtn.addEventListener('click', closeReasoningModal);
+reasoningModal.addEventListener('click', event => {
+  if (event.target === reasoningModal) closeReasoningModal();
+});
+
+permissionModal.addEventListener('click', event => {
+  if (event.target === permissionModal) {
+    event.preventDefault();
+  }
+});
+
+async function startDashboard() {
+  try {
+    await loadDashboardConfig();
+    renderSessionStatus();
+    renderOpencodeTimeline();
+    updateRuntimeCards();
+  } catch (error) {
+    console.error('dashboard config failed', error);
+    opencodeState.syncError = error.message || String(error);
+    updateRuntimeCards();
+  }
+  connect();
+}
+
+startDashboard();
+</script>
+</body>
+</html>

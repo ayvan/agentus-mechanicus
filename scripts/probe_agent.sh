@@ -6,4 +6,4 @@ if ! command -v opencode >/dev/null 2>&1; then
   exit 1
 fi
 
-exec opencode run --attach http://127.0.0.1:4096 --agent machine-spirit --format json "Ответь по-русски: Дух Машины активен." 
+exec opencode run --attach http://127.0.0.1:4096 --agent machine-spirit --format json "Reply briefly in the active persona language: Machine Spirit active."
